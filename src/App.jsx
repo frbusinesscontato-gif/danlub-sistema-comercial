@@ -41,7 +41,7 @@ export function ir(pagina, param) {
 /** Usa public/logo.png quando existir; senão desenha a marca em texto nas cores da logo */
 export function Logo() {
   const [temImagem, setTemImagem] = useState(true)
-  if (temImagem) return <img className="logo-img" src="/logo.png" alt="Dan Lub Centro Automotivo" onError={() => setTemImagem(false)} />
+  if (temImagem) return <img className="logo-img" src={`${import.meta.env.BASE_URL}logo.png`} alt="Dan Lub Centro Automotivo" onError={() => setTemImagem(false)} />
   return (
     <div className="marca-texto" aria-label="Dan Lub Centro Automotivo">
       <span className="dl"><span className="dan">Dan</span><span className="lub">Lub</span></span>
