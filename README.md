@@ -3,6 +3,18 @@
 Rascunho funcional do sistema descrito na **Especificação Técnica — Sistema Comercial Dan Lub**.
 Roda só no navegador, com **dados fictícios**, para validar telas e regras com o dono antes do desenvolvimento real.
 
+**Online:** https://frbusinesscontato-gif.github.io/danlub-sistema-comercial/
+
+> É uma demonstração: os dados ficam no navegador de cada pessoa (cada uma vê os próprios dados de exemplo, nada é compartilhado entre o time).
+
+## Publicar uma nova versão
+
+```powershell
+npm run publicar
+```
+
+Gera o site e envia para o ramo `gh-pages`; o GitHub Pages atualiza em 1 ou 2 minutos.
+
 ## Como rodar
 
 ```powershell
