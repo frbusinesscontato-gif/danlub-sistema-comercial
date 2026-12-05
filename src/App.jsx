@@ -29,6 +29,18 @@ export function ir(pagina, param) {
   window.location.hash = `#/${pagina}${param ? '/' + encodeURIComponent(param) : ''}`
 }
 
+/** Usa public/logo.png quando existir; senão desenha a marca em texto nas cores da logo */
+function Logo() {
+  const [temImagem, setTemImagem] = useState(true)
+  if (temImagem) return <img src="/logo.png" alt="Dan Lub Centro Automotivo" onError={() => setTemImagem(false)} />
+  return (
+    <div className="marca-texto" aria-label="Dan Lub Centro Automotivo">
+      <span className="dl"><span className="dan">Dan</span><span className="lub">Lub</span></span>
+      <small>Centro Automotivo</small>
+    </div>
+  )
+}
+
 export default function App() {
   const { s, acoes, avisos } = useStore()
   const [rota, setRota] = useState(lerRota)
@@ -50,11 +62,8 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="marca">
-          <div className="logo">DL</div>
-          <div>
-            <strong>Dan Lub</strong>
-            <span>Sistema Comercial</span>
-          </div>
+          <Logo />
+          <span className="marca-sub">Sistema Comercial</span>
         </div>
         <nav>
           {PAGINAS.filter((p) => !p.dono || usuario.papel === 'dono').map((p) => (
