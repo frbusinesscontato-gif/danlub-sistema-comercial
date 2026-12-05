@@ -1,13 +1,34 @@
 // Dados de exemplo do protótipo. Tudo é fictício e gerado em relação à data de hoje,
 // para que as etiquetas Hoje/Amanhã e o financeiro sempre façam sentido.
-import { addDays, startOfDay } from './utils.js'
+import { addDays, hashSenha, startOfDay } from './utils.js'
+
+// Versão da estrutura dos dados salvos no navegador. Ao mudar, os dados de teste são recriados.
+export const VERSAO_DADOS = 2
+
+// Acesso de demonstração do protótipo (todas as contas): veja o README.
+export const SENHA_DEMO = 'danlub123'
 
 const usuarios = [
-  { id: 'u1', nome: 'Gabriel', papel: 'dono' },
-  { id: 'u2', nome: 'Ana', papel: 'vendedor' },
-  { id: 'u3', nome: 'Lucas', papel: 'vendedor' },
-  { id: 'u4', nome: 'Zé Carlos', papel: 'mecânico' },
-  { id: 'u5', nome: 'Paulo', papel: 'mecânico' },
+  { id: 'u1', nome: 'Gabriel', email: 'gabriel@danlub.com.br', papel: 'dono' },
+  { id: 'u2', nome: 'Ana', email: 'ana@danlub.com.br', papel: 'vendedor' },
+  { id: 'u3', nome: 'Lucas', email: 'lucas@danlub.com.br', papel: 'vendedor' },
+  { id: 'u4', nome: 'Zé Carlos', email: 'ze@danlub.com.br', papel: 'mecânico' },
+  { id: 'u5', nome: 'Paulo', email: 'paulo@danlub.com.br', papel: 'mecânico' },
+].map((u) => ({ ...u, ativo: true, senhaHash: hashSenha(u.email, SENHA_DEMO), convite: null }))
+
+// Campanhas e anúncios do Meta Ads (clique para o WhatsApp). O "texto pronto" é a mensagem
+// que o anúncio já deixa escrita para o cliente: serve de reserva quando o referral não vem.
+export const campanhasIniciais = [
+  { id: 'cp1', nome: 'Off-road | Mensagens WhatsApp', metaId: '120210000000001', origem: 'Meta Ads · Off-road' },
+  { id: 'cp2', nome: 'Troca de óleo | Mensagens WhatsApp', metaId: '120210000000002', origem: 'Meta Ads · Troca de óleo' },
+  { id: 'cp3', nome: 'Remarketing | Revisão', metaId: '120210000000003', origem: 'Meta Ads · Remarketing' },
+]
+export const anunciosIniciais = [
+  { id: 'ad1', campanhaId: 'cp1', nome: 'Vídeo Hilux com lift', metaId: '120215550000011', textoPronto: 'Quero ver a linha off-road' },
+  { id: 'ad2', campanhaId: 'cp1', nome: 'Carrossel pneus AT', metaId: '120215550000012', textoPronto: 'Quero ver pneus off-road' },
+  { id: 'ad3', campanhaId: 'cp2', nome: 'Promo troca de óleo no sábado', metaId: '120215550000021', textoPronto: 'Quero trocar o óleo' },
+  { id: 'ad4', campanhaId: 'cp2', nome: 'Reels mecânico explicando o óleo', metaId: '120215550000022', textoPronto: 'Quero agendar minha troca de óleo' },
+  { id: 'ad5', campanhaId: 'cp3', nome: 'Story revisão preventiva', metaId: '120215550000031', textoPronto: 'Quero um orçamento de revisão' },
 ]
 
 const produtos = [
@@ -81,7 +102,7 @@ const NOMES = ['Rafael Souza', 'Mariana Lima', 'Carlos Pereira', 'Juliana Alves'
 const CARROS = [['Toyota', 'Hilux'], ['Ford', 'Ranger'], ['Jeep', 'Compass'], ['Chevrolet', 'S10'], ['VW', 'Amarok'],
   ['Mitsubishi', 'L200 Triton'], ['Fiat', 'Toro'], ['Honda', 'Civic'], ['Hyundai', 'Creta'], ['Jeep', 'Renegade'],
   ['Toyota', 'Corolla'], ['Suzuki', 'Jimny']]
-const ORIGENS_SEED = ['Meta Ads · Off-road', 'Meta Ads · Troca de óleo', 'Meta Ads · Troca de óleo', 'Google', 'Indicação', 'Orgânico']
+const ORIGENS_SEED = ['Meta Ads · Off-road', 'Meta Ads · Troca de óleo', 'Meta Ads · Troca de óleo', 'Meta Ads · Remarketing', 'Google', 'Indicação', 'Orgânico']
 
 function placa(r) {
   const L = 'ABCDEFGHJKLMNPRSTUVWXYZ'
@@ -275,10 +296,51 @@ export function criarDadosIniciais() {
     )
   }
 
+  // ---------- Rastreio do Meta Ads ----------
+  // Liga cada cliente que veio de anúncio à campanha e ao anúncio (no sistema real isso vem do
+  // "referral" da mensagem de clique para o WhatsApp: ad_id, source_url e ctwa_clid).
+  const campanhas = structuredClone(campanhasIniciais)
+  const anuncios = structuredClone(anunciosIniciais)
+  const mesAtual = hoje.toISOString().slice(0, 7)
+  const mesAnterior = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 15).toISOString().slice(0, 7)
+  const verba = { cp1: 700, cp2: 600, cp3: 200 }
+  campanhas.forEach((c) => { c.investimento = { [mesAtual]: verba[c.id], [mesAnterior]: verba[c.id] } })
+  let alterna = 0
+  for (const c of clientes) {
+    const camp = campanhas.find((x) => x.origem === c.origem)
+    if (!camp) continue
+    const ads = anuncios.filter((a) => a.campanhaId === camp.id)
+    const ad = ads[alterna++ % ads.length]
+    c.campanhaId = camp.id
+    c.anuncioId = ad.id
+    c.ctwaClid = `ARA${Math.floor(r() * 1e12).toString(36).toUpperCase()}`
+  }
+  const eventosMeta = []
+  const evento = (tipo, clienteId, cardId, criadoEm, valor = null) => {
+    const c = clientes.find((x) => x.id === clienteId)
+    eventosMeta.push({ id: `e${eventosMeta.length + 1}`, tipo, clienteId, cardId, campanhaId: c.campanhaId, anuncioId: c.anuncioId,
+      valor, criadoEm, status: 'enviado' })
+  }
+  for (const card of cards) {
+    const c = clientes.find((x) => x.id === card.clienteId)
+    if (!c.anuncioId) continue
+    evento('Lead', c.id, card.id, c.criadoEm)
+    const ag = agendamentos.find((a) => a.cardId === card.id)
+    if (ag) evento('Agendamento', c.id, card.id, ag.sinalPagoEm, ag.valorSinal)
+    const nota = notas.find((n) => n.cardId === card.id && n.status === 'fechada')
+    if (nota) evento('Compra', c.id, card.id, nota.fechadaEm, nota.itens.reduce((a, i) => a + i.qtd * i.preco, 0) - (nota.desconto || 0))
+  }
+
   return {
-    versao: 1,
+    versao: VERSAO_DADOS,
     templatesVersao: TEMPLATES_VERSAO,
-    usuarioAtualId: 'u2',
+    usuarioAtualId: null,
+    meta: {
+      datasetId: '',
+      envioAtivo: true,
+      eventos: { Lead: true, Agendamento: true, Compra: true },
+    },
+    campanhas, anuncios, eventosMeta,
     conexao: { status: 'conectado', numero: '(11) 98888-0000', desde: at(-10, 9) },
     config: {
       modoEnvio: 'sugerido',

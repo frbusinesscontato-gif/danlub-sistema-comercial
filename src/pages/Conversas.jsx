@@ -150,6 +150,20 @@ function Chat({ card }) {
       </section>
 
       <aside className="painel">
+        {cliente.anuncioId && (() => {
+          const ad = s.anuncios.find((a) => a.id === cliente.anuncioId)
+          const camp = s.campanhas.find((c) => c.id === cliente.campanhaId)
+          return (
+            <div className="bloco">
+              <h4>Veio do anúncio</h4>
+              <div className="origem-ad">
+                <b>🎯 {ad?.nome}</b>
+                <small>Campanha: {camp?.nome}</small>
+                <small>ID do anúncio: {ad?.metaId}{cliente.rastreio === 'texto do anúncio' ? ' · reconhecido pelo texto' : ''}</small>
+              </div>
+            </div>
+          )
+        })()}
         <div className="bloco">
           <h4>Etapa</h4>
           <select value={card.coluna} onChange={(e) => mudarColuna(e.target.value)} className={`sel-col col-${card.coluna}`}>
@@ -253,28 +267,43 @@ function FormCarro({ card, veiculo }) {
 }
 
 function ModalNovoLead({ onFechar }) {
-  const { acoes, avisar } = useStore()
+  const { s, acoes, avisar } = useStore()
   const [nome, setNome] = useState('Cliente Teste')
-  const [texto, setTexto] = useState('Quero ver a linha off-road')
-  const [origem, setOrigem] = useState('Orgânico')
+  const [adId, setAdId] = useState(s.anuncios[0]?.id ?? '')
+  const [texto, setTexto] = useState(s.anuncios[0]?.textoPronto ?? '')
+  const [origem, setOrigem] = useState(ORIGENS[0])
+  const escolherAd = (id) => {
+    setAdId(id)
+    const ad = s.anuncios.find((a) => a.id === id)
+    setTexto(ad ? ad.textoPronto : 'Oi, tudo bem? Quanto fica um alinhamento?')
+  }
   return (
     <Modal titulo="Simular mensagem de número novo" onFechar={onFechar}>
-      <p className="muted">No sistema real isso chega pelo webhook da Evolution API. Se o texto bater com a mensagem pronta de um anúncio, a origem do lead é gravada sozinha.</p>
+      <p className="muted">No sistema real isso chega pelo webhook do WhatsApp. Quando o cliente vem de um anúncio de clique para o WhatsApp, a mensagem traz o anúncio junto e o sistema grava campanha e anúncio sozinho.</p>
       <label className="campo">Nome no WhatsApp<input value={nome} onChange={(e) => setNome(e.target.value)} /></label>
-      <label className="campo">Mensagem
-        <input list="msgs-anuncio" value={texto} onChange={(e) => setTexto(e.target.value)} />
-        <datalist id="msgs-anuncio">
-          <option value="Quero ver a linha off-road" />
-          <option value="Quero trocar o óleo" />
-          <option value="Oi, tudo bem? Quanto fica um alinhamento?" />
-        </datalist>
+      <label className="campo">Veio de qual anúncio?
+        <select value={adId} onChange={(e) => escolherAd(e.target.value)}>
+          {s.campanhas.map((c) => (
+            <optgroup key={c.id} label={c.nome}>
+              {s.anuncios.filter((a) => a.campanhaId === c.id).map((a) => <option key={a.id} value={a.id}>{a.nome}</option>)}
+            </optgroup>
+          ))}
+          <option value="">Não veio de anúncio</option>
+        </select>
       </label>
-      <label className="campo">Origem (se não vier de anúncio)
-        <select value={origem} onChange={(e) => setOrigem(e.target.value)}>{ORIGENS.map((o) => <option key={o}>{o}</option>)}</select>
-      </label>
+      <label className="campo">Mensagem<input value={texto} onChange={(e) => setTexto(e.target.value)} /></label>
+      {!adId && (
+        <label className="campo">Origem
+          <select value={origem} onChange={(e) => setOrigem(e.target.value)}>{ORIGENS.map((o) => <option key={o}>{o}</option>)}</select>
+        </label>
+      )}
       <footer>
         <button onClick={onFechar}>Cancelar</button>
-        <button className="primario" onClick={() => { acoes.novoLead(nome, texto, origem); avisar('Novo lead em "Lead de entrada" · T1 sugerido'); onFechar() }}>Receber mensagem</button>
+        <button className="primario" onClick={() => {
+          acoes.novoLead(nome, texto, origem, adId || null)
+          avisar(adId ? 'Novo lead de anúncio · campanha gravada · evento Lead enviado ao Meta' : 'Novo lead em "Lead de entrada" · T1 sugerido')
+          onFechar()
+        }}>Receber mensagem</button>
       </footer>
     </Modal>
   )

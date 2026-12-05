@@ -11,10 +11,27 @@ export const colunaNome = (id) => COLUNAS.find((c) => c.id === id)?.nome ?? id
 
 export const MOTIVOS_PERDA = ['Sem resposta', 'Preço', 'Já fez em outro lugar', 'Desqualificado', 'Outro']
 export const FORMAS_PAGAMENTO = ['Pix', 'Dinheiro', 'Débito', 'Crédito']
-export const ORIGENS = ['Meta Ads · Off-road', 'Meta Ads · Troca de óleo', 'Google', 'Indicação', 'Orgânico']
+export const ORIGENS = ['Google', 'Indicação', 'Orgânico', 'Instagram (sem anúncio)']
 
 export const HORA_ABRE = 8
 export const HORA_FECHA = 19
+
+/**
+ * Hash de senha SÓ PARA O PROTÓTIPO (cyrb53, com o e-mail como sal).
+ * No sistema real a senha é verificada no servidor (Supabase Auth / bcrypt), nunca no navegador.
+ */
+export function hashSenha(email, senha) {
+  const str = `${String(email).trim().toLowerCase()}::${senha}`
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i)
+    h1 = Math.imul(h1 ^ ch, 2654435761)
+    h2 = Math.imul(h2 ^ ch, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)
+}
 
 export const uid = (p = 'id') => `${p}_${Math.random().toString(36).slice(2, 9)}`
 

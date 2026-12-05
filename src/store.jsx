@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { criarDadosIniciais, templates as templatesPadrao, TEMPLATES_VERSAO } from './data.js'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { criarDadosIniciais, templates as templatesPadrao, TEMPLATES_VERSAO, VERSAO_DADOS } from './data.js'
 import {
-  addDays, brl, fmtData, fmtDiaNome, fmtDiaSemana, fmtHora, HORA_ABRE, HORA_FECHA, preencher,
+  addDays, brl, fmtData, fmtDiaNome, fmtDiaSemana, fmtHora, hashSenha, HORA_ABRE, HORA_FECHA, preencher,
   proximoHorarioComercial, startOfDay, uid,
 } from './utils.js'
 
@@ -13,6 +13,8 @@ function carregar() {
     const salvo = localStorage.getItem(CHAVE)
     if (salvo) {
       const s = JSON.parse(salvo)
+      // estrutura dos dados mudou (ex.: login, Meta Ads): recria os dados de teste
+      if (s.versao !== VERSAO_DADOS) return criarDadosIniciais()
       // textos padrão dos templates mudaram: troca pelos novos
       if (s.templatesVersao !== TEMPLATES_VERSAO) {
         s.templates = structuredClone(templatesPadrao)
@@ -116,6 +118,8 @@ export function totaisNota(n) {
 export function StoreProvider({ children }) {
   const [s, setS] = useState(carregar)
   const [avisos, setAvisos] = useState([])
+  const atual = useRef(s)
+  atual.current = s
 
   useEffect(() => { localStorage.setItem(CHAVE, JSON.stringify(s)) }, [s])
 
@@ -144,13 +148,73 @@ export function StoreProvider({ children }) {
         d.followups.forEach((f) => { if (f.cardId === card.id && f.status === 'pendente') f.status = 'cancelado' })
       }
     }
+    /**
+     * Evento de conversão para o Meta (no sistema real: API de Conversões, com o ctwa_clid do anúncio).
+     * Só sai para clientes que vieram de anúncio e se o tipo de evento estiver ligado.
+     */
+    const eventoMeta = (d, tipo, card, valor = null) => {
+      const c = d.clientes.find((x) => x.id === card.clienteId)
+      if (!c?.anuncioId || !d.meta.eventos[tipo]) return
+      d.eventosMeta.push({ id: uid('e'), tipo, clienteId: c.id, cardId: card.id, campanhaId: c.campanhaId, anuncioId: c.anuncioId,
+        valor, criadoEm: new Date().toISOString(), status: d.meta.envioAtivo && d.meta.datasetId ? 'enviado' : 'pendente' })
+    }
+    const valorNota = (n) => n.itens.reduce((a, i) => a + i.qtd * i.preco, 0) - (Number(n.desconto) || 0)
     const programar = (d, cardId, codigo, quando) => {
       d.followups.push({ id: uid('f'), cardId, templateCodigo: codigo, agendadoPara: proximoHorarioComercial(quando).toISOString(), status: 'pendente' })
     }
 
     return {
       reset: () => { localStorage.removeItem(CHAVE); setS(criarDadosIniciais()); avisar('Dados de exemplo restaurados') },
-      trocarUsuario: (id) => mutar((d) => { d.usuarioAtualId = id }),
+      // ---------- acesso (no sistema real: Supabase Auth no servidor) ----------
+      /** Devolve uma mensagem de erro, ou null quando entrou */
+      entrar: (email, senha) => {
+        const u = atual.current.usuarios.find((x) => x.email.toLowerCase() === email.trim().toLowerCase())
+        if (!u || !u.senhaHash || u.senhaHash !== hashSenha(u.email, senha)) return 'E-mail ou senha incorretos.'
+        if (!u.ativo) return 'Este acesso foi desativado. Fale com o administrador.'
+        mutar((d) => { d.usuarioAtualId = u.id })
+        return null
+      },
+      sair: () => mutar((d) => { d.usuarioAtualId = null }),
+
+      /** Cria a pessoa. Com senha: já pode entrar. Sem senha: gera um link para ela criar a própria. */
+      criarUsuario: ({ nome, email, papel, senha }) => {
+        const e = email.trim().toLowerCase()
+        if (atual.current.usuarios.some((u) => u.email.toLowerCase() === e)) return { erro: 'Já existe alguém com este e-mail.' }
+        const id = uid('u')
+        const token = senha ? null : uid('cv') + uid('')
+        mutar((d) => {
+          d.usuarios.push({ id, nome: nome.trim(), email: e, papel, ativo: true,
+            senhaHash: senha ? hashSenha(e, senha) : null,
+            convite: token ? { token, expira: new Date(Date.now() + 7 * 864e5).toISOString() } : null })
+        })
+        return { id, token }
+      },
+      /** Novo link de convite (também serve para "esqueci minha senha") */
+      gerarConvite: (userId) => {
+        const token = uid('cv') + uid('')
+        mutar((d) => {
+          const u = d.usuarios.find((x) => x.id === userId)
+          u.convite = { token, expira: new Date(Date.now() + 7 * 864e5).toISOString() }
+        })
+        return token
+      },
+      /** A pessoa abriu o link e criou a senha */
+      criarSenhaPorConvite: (token, senha) => {
+        const u = atual.current.usuarios.find((x) => x.convite?.token === token)
+        if (!u || new Date(u.convite.expira) < new Date()) return 'Link inválido ou vencido. Peça um novo ao administrador.'
+        mutar((d) => {
+          const x = d.usuarios.find((y) => y.id === u.id)
+          x.senhaHash = hashSenha(x.email, senha)
+          x.convite = null
+          d.usuarioAtualId = x.id
+        })
+        return null
+      },
+      definirSenha: (userId, senha) => mutar((d) => {
+        const u = d.usuarios.find((x) => x.id === userId)
+        u.senhaHash = hashSenha(u.email, senha)
+        u.convite = null
+      }),
 
       enviar: (clienteId, texto, templateCodigo = null) => mutar((d) => {
         if (!texto.trim()) return
@@ -178,15 +242,29 @@ export function StoreProvider({ children }) {
       }),
 
       /** Simula um número novo mandando mensagem: cria cliente + card em Lead de entrada */
-      novoLead: (nome, texto, origemManual) => mutar((d) => {
-        const anuncios = { 'quero ver a linha off-road': 'Meta Ads · Off-road', 'quero trocar o óleo': 'Meta Ads · Troca de óleo' }
-        const origem = anuncios[texto.trim().toLowerCase()] ?? origemManual ?? 'Orgânico'
+      /**
+       * anuncioId vem do "referral" da mensagem (clique para o WhatsApp). Sem referral, tenta
+       * reconhecer o anúncio pelo texto pronto; se nada bater, usa a origem manual.
+       */
+      novoLead: (nome, texto, origemManual, anuncioIdReferral = null) => mutar((d) => {
+        const normal = (t) => t.trim().toLowerCase()
+        const ad = d.anuncios.find((a) => a.id === anuncioIdReferral) ?? d.anuncios.find((a) => normal(a.textoPronto) === normal(texto))
+        const camp = ad && d.campanhas.find((c) => c.id === ad.campanhaId)
         const clienteId = uid('c')
         const agora = new Date().toISOString()
-        d.clientes.push({ id: clienteId, nome, telefone: `(11) 9${Math.floor(1000 + Math.random() * 8999)}-${Math.floor(1000 + Math.random() * 8999)}`, origem, criadoEm: agora })
-        d.cards.push({ id: uid('k'), clienteId, veiculoId: null, coluna: 'lead', servicoId: null, valorOrcamento: null,
-          vendedorId: d.usuarioAtualId === 'u1' ? 'u2' : d.usuarioAtualId, entrouColunaEm: agora, motivoPerda: null, naoLidas: 1 })
+        d.clientes.push({
+          id: clienteId, nome, telefone: `(11) 9${Math.floor(1000 + Math.random() * 8999)}-${Math.floor(1000 + Math.random() * 8999)}`,
+          origem: camp?.origem ?? origemManual ?? 'Orgânico', criadoEm: agora,
+          campanhaId: camp?.id ?? null, anuncioId: ad?.id ?? null,
+          ctwaClid: ad ? `ARA${Math.random().toString(36).slice(2, 12).toUpperCase()}` : null,
+          rastreio: ad ? (anuncioIdReferral ? 'referral' : 'texto do anúncio') : null,
+        })
+        const card = { id: uid('k'), clienteId, veiculoId: null, coluna: 'lead', servicoId: null, valorOrcamento: null,
+          vendedorId: d.usuarios.find((u) => u.id === d.usuarioAtualId)?.papel === 'vendedor' ? d.usuarioAtualId : 'u2',
+          entrouColunaEm: agora, motivoPerda: null, naoLidas: 1 }
+        d.cards.push(card)
         d.mensagens.push({ id: uid('m'), clienteId, direcao: 'in', texto, criadoEm: agora })
+        eventoMeta(d, 'Lead', card)
       }),
 
       salvarVeiculo: (cardId, dados) => mutar((d) => {
@@ -226,7 +304,10 @@ export function StoreProvider({ children }) {
         if (coluna === 'perdida') card.motivoPerda = motivo
         if (coluna === 'concluido') {
           const nota = d.notas.find((n) => n.cardId === card.id && n.status === 'rascunho')
-          if (nota) { nota.status = 'fechada'; nota.fechadaEm = new Date().toISOString(); nota.numero = d.proximoNumeroNota++ }
+          if (nota) {
+            nota.status = 'fechada'; nota.fechadaEm = new Date().toISOString(); nota.numero = d.proximoNumeroNota++
+            eventoMeta(d, 'Compra', card, valorNota(nota))
+          }
           const ag = d.agendamentos.find((a) => a.cardId === card.id && a.status !== 'realizado')
           if (ag) ag.status = 'realizado'
         }
@@ -242,6 +323,7 @@ export function StoreProvider({ children }) {
           sinalPagoEm: new Date().toISOString(), status: 'agendado', googleEventId: uid('gcal') })
         card.aguardandoSinal = false
         mover(d, card, 'agendados')
+        eventoMeta(d, 'Agendamento', card, Number(valorSinal))
         enviarMsg(d, card.clienteId, preencher(d.templates.find((t) => t.codigo === 'T11').texto, variaveis(d, card)), 'T11')
         const vespera = addDays(startOfDay(ini), -1); vespera.setHours(10)
         d.followups.push({ id: uid('f'), cardId, templateCodigo: 'T12', agendadoPara: vespera.toISOString(), status: 'pendente' })
@@ -286,6 +368,7 @@ export function StoreProvider({ children }) {
         const card = d.cards.find((c) => c.id === nota.cardId)
         if (card) {
           mover(d, card, 'concluido')
+          eventoMeta(d, 'Compra', card, valorNota(nota))
           if (nota.placa || nota.km) {
             const v = d.veiculos.find((x) => x.id === card.veiculoId)
             if (v) { if (nota.placa) v.placa = nota.placa; if (nota.km) v.km = nota.km }
@@ -303,6 +386,15 @@ export function StoreProvider({ children }) {
       removerDaLista: (lista, id) => mutar((d) => { d[lista] = d[lista].filter((x) => x.id !== id) }),
 
       config: (dados) => mutar((d) => { Object.assign(d.config, dados) }),
+      metaConfig: (dados) => mutar((d) => {
+        Object.assign(d.meta, dados)
+        // ao configurar o conjunto de dados, os eventos que ficaram pendentes são enviados
+        if (d.meta.envioAtivo && d.meta.datasetId) d.eventosMeta.forEach((e) => { if (e.status === 'pendente') e.status = 'enviado' })
+      }),
+      investimento: (campanhaId, mes, valor) => mutar((d) => {
+        const c = d.campanhas.find((x) => x.id === campanhaId)
+        c.investimento = { ...c.investimento, [mes]: Number(valor) || 0 }
+      }),
       conexao: (dados) => mutar((d) => { Object.assign(d.conexao, dados) }),
 
       enviarFollowup: (fId) => mutar((d) => {

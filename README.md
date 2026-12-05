@@ -12,6 +12,18 @@ npm run dev
 
 Abra http://localhost:5173
 
+## Acesso de demonstração
+
+Todas as contas de exemplo usam a senha `danlub123` (definida em `src/data.js`, `SENHA_DEMO`):
+
+| Conta | Função |
+|---|---|
+| gabriel@danlub.com.br | Administrador (vê tudo) |
+| ana@danlub.com.br, lucas@danlub.com.br | Vendedor |
+| ze@danlub.com.br, paulo@danlub.com.br | Mecânico (agenda e notas) |
+
+Na tela de login há o botão "preencher acesso de demonstração do dono".
+
 ## O que dá para testar
 
 | Módulo | No protótipo |
@@ -21,6 +33,8 @@ Abra http://localhost:5173
 | Agenda | Visões dia, semana e mês, só horários livres ao agendar (2 elevadores), reagendar arrastando (avisa o cliente), etiquetas Hoje/Amanhã/data/Reagendado/Faltou. |
 | Notas de serviço | Rascunho criado ao agendar, kit sugerido do serviço, custo e lucro automáticos, custo gravado na linha da nota, impressão/PDF. Fechar a nota conclui o card e lança no financeiro. |
 | Financeiro | Dia/semana/mês, indicadores, gráfico de faturamento por dia, serviços por tipo, origem do lead, DRE, funil comercial, custo por agendamento, despesas e exportação CSV. Visível só para o dono. |
+| Meta Ads | Cada lead de anúncio guarda campanha, anúncio e `ctwa_clid` (referral do clique para o WhatsApp, ou reconhecido pelo texto pronto do anúncio). Tela cruza campanha/anúncio com leads, orçamentos, agendados, vendas ganhas, valor ganho, custo por lead, custo por venda e ROAS. Eventos Lead, Agendamento e Compra (com valor) registrados para a API de Conversões do Meta. |
+| Login e equipe | Login por e-mail e senha. O administrador cadastra pessoas e define a senha ou gera um link (7 dias, uso único) para a pessoa criar a própria. Funções: administrador, vendedor, mecânico. |
 | Templates | T1–T12 editáveis com variáveis e prévia preenchida; painel da conversa mostra só os da etapa. Follow-ups T4/T5/T6 programados ao enviar o T3, cancelados quando o cliente responde, segurados fora de 8h–19h. |
 
 > Os textos T1–T12 são os oficiais do documento "Templates Comerciais Dan Lub — WhatsApp". Os campos entre colchetes do documento viraram variáveis entre chaves (`[nome]` → `{nome}`), preenchidas sozinhas com os dados do card. Valores em dinheiro já saem com "R$".
@@ -30,7 +44,8 @@ Os dados ficam no `localStorage` do navegador. **Restaurar dados de exemplo** (m
 ## O que NÃO está no protótipo (fase de desenvolvimento real)
 
 - Conexão real com WhatsApp (Evolution API ou WhatsApp Cloud API), webhooks e mídia
-- Banco PostgreSQL/Supabase, login com senha e permissões
+- Banco PostgreSQL/Supabase e login de verdade no servidor (no protótipo a senha é conferida no navegador, o que **não é seguro** para uso real)
+- Envio real dos eventos à API de Conversões do Meta (token guardado no servidor) e leitura do investimento pela API de Marketing
 - Fila de follow-ups no servidor (BullMQ/Redis ou cron)
 - Integração com Google Agenda (OAuth)
 - PDF enviado pelo WhatsApp e exportação em Excel nativo
