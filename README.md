@@ -23,7 +23,7 @@ Abra http://localhost:5173
 | Financeiro | Dia/semana/mês, indicadores, gráfico de faturamento por dia, serviços por tipo, origem do lead, DRE, funil comercial, custo por agendamento, despesas e exportação CSV. Visível só para o dono. |
 | Templates | T1–T12 editáveis com variáveis e prévia preenchida; painel da conversa mostra só os da etapa. Follow-ups T4/T5/T6 programados ao enviar o T3, cancelados quando o cliente responde, segurados fora de 8h–19h. |
 
-> Os textos dos templates são rascunhos: substitua pelos do documento "Templates Comerciais Dan Lub — WhatsApp" na tela **Templates**.
+> Os textos T1–T12 são os oficiais do documento "Templates Comerciais Dan Lub — WhatsApp". Os campos entre colchetes do documento viraram variáveis entre chaves (`[nome]` → `{nome}`), preenchidas sozinhas com os dados do card. Valores em dinheiro já saem com "R$".
 
 Os dados ficam no `localStorage` do navegador. **Restaurar dados de exemplo** (menu lateral) volta ao estado inicial.
 

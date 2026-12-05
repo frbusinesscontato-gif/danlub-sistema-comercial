@@ -58,6 +58,9 @@ export const fmtDataLonga = (d) =>
   new Date(d).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })
 export const fmtHora = (d) =>
   new Date(d).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+/** "segunda", "terça", ..., "sábado" — para frases como "na quinta às 10:00" */
+export const fmtDiaNome = (d) =>
+  new Date(d).toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '')
 export const fmtDiaSemana = (d) =>
   new Date(d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
 
@@ -86,9 +89,10 @@ export function etiquetaAgenda(ag, notaAberta) {
 
 /** Troca {variaveis} do template pelos dados do card */
 export function preencher(texto, vars) {
-  return texto.replace(/\{(\w+)\}/g, (m, k) =>
-    vars[k] !== undefined && vars[k] !== null && vars[k] !== '' ? String(vars[k]) : m,
-  )
+  return texto
+    .replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined && vars[k] !== null && vars[k] !== '' ? String(vars[k]) : m))
+    // "na {dia}" funciona para os dias da semana, menos sábado e domingo
+    .replace(/\bna (sábado|domingo)\b/g, 'no $1')
 }
 
 /** Próximo horário comercial a partir de uma data (segura envios fora de 8h–19h) */

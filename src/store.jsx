@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { criarDadosIniciais } from './data.js'
+import { criarDadosIniciais, templates as templatesPadrao, TEMPLATES_VERSAO } from './data.js'
 import {
-  addDays, brl, fmtData, fmtDiaSemana, fmtHora, HORA_ABRE, HORA_FECHA, preencher,
+  addDays, brl, fmtData, fmtDiaNome, fmtDiaSemana, fmtHora, HORA_ABRE, HORA_FECHA, preencher,
   proximoHorarioComercial, startOfDay, uid,
 } from './utils.js'
 
@@ -11,7 +11,15 @@ const Ctx = createContext(null)
 function carregar() {
   try {
     const salvo = localStorage.getItem(CHAVE)
-    if (salvo) return JSON.parse(salvo)
+    if (salvo) {
+      const s = JSON.parse(salvo)
+      // textos padrão dos templates mudaram: troca pelos novos
+      if (s.templatesVersao !== TEMPLATES_VERSAO) {
+        s.templates = structuredClone(templatesPadrao)
+        s.templatesVersao = TEMPLATES_VERSAO
+      }
+      return s
+    }
   } catch { /* ignora */ }
   return criarDadosIniciais()
 }
@@ -78,10 +86,10 @@ export function variaveis(s, card, extra = {}) {
     itens_inclusos: inclusos,
     valor: valor != null ? brl(valor) : undefined,
     tempo_servico: servico ? `${servico.duracao / 60} h` : undefined,
-    dia: ref ? fmtDiaSemana(ref) : undefined,
+    dia: ref ? fmtDiaNome(ref) : undefined,
     data: ref ? fmtData(ref) : undefined,
     hora: ref ? fmtHora(ref) : undefined,
-    horarios: livres.map((h) => `• ${fmtDiaSemana(h)}, ${fmtData(h)} às ${fmtHora(h)}`).join('\n'),
+    horarios: livres.map((h) => `${fmtDiaNome(h)} (${fmtData(h)}) às ${fmtHora(h)}`).join('\n'),
     valor_sinal: brl(sinal),
     saldo: valor != null ? brl(valor - sinal) : undefined,
     chave_pix: s.config.chavePix,

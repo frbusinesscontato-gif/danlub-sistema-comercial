@@ -31,31 +31,35 @@ const servicos = [
   { id: 's6', nome: 'Instalação off-road (lift)', preco: 900, duracao: 180, cor: '#65a30d', kit: [{ produtoId: 'p8', qtd: 1 }] },
 ]
 
-const templates = [
-  { codigo: 'T1', nome: 'Primeiro contato', coluna: 'lead', gatilho: 'Nova conversa', modo: 'sugerido',
-    texto: 'Olá, {nome}! Aqui é {vendedor}, da Dan Lub Auto Center 👋\nObrigado pelo contato! Me conta: qual serviço você está procurando para o seu carro?' },
-  { codigo: 'T2', nome: 'Qualificação', coluna: 'interesse', gatilho: 'Cliente respondeu o T1', modo: 'sugerido',
-    texto: 'Perfeito, {nome}! Para eu te passar o valor certinho do {servico}, me informa a marca, o modelo e o ano do seu carro?' },
-  { codigo: 'T3', nome: 'Orçamento', coluna: 'orcamento', gatilho: 'Vendedor preencheu serviço e valor', modo: 'sugerido',
-    texto: '{nome}, segue o orçamento para o seu {marca} {modelo} {ano}:\n\n🔧 Serviço: {servico}\n📦 Inclui: {itens_inclusos}\n💰 Valor: {valor}\n⏱️ Tempo de serviço: {tempo_servico}\n\nPosso já reservar um horário para você?' },
-  { codigo: 'T4', nome: 'Follow-up 2 h', coluna: 'orcamento', gatilho: '2 h sem resposta após T3', modo: 'sugerido',
-    texto: 'Oi, {nome}! Conseguiu ver o orçamento do {servico}? Qualquer dúvida, estou por aqui. 🙂' },
-  { codigo: 'T5', nome: 'Follow-up 24 h', coluna: 'orcamento', gatilho: '24 h sem resposta após T3', modo: 'sugerido',
-    texto: '{nome}, tenho um horário livre {dia}, {data} às {hora} para o seu {modelo}. Quer que eu reserve para você?' },
-  { codigo: 'T6', nome: 'Follow-up 72 h', coluna: 'orcamento', gatilho: '72 h sem resposta após T3', modo: 'sugerido',
-    texto: '{nome}, vou encerrar seu atendimento por aqui, tudo bem? Se quiser retomar o orçamento do {servico}, é só me chamar. 😉' },
-  { codigo: 'T7', nome: 'Agendamento', coluna: 'orcamento', gatilho: 'Cliente aprovou', modo: 'sugerido',
-    texto: 'Ótimo, {nome}! Tenho estes horários livres para o {servico}:\n\n{horarios}\n\nQual fica melhor para você?' },
-  { codigo: 'T8', nome: 'Explicação do sinal', coluna: 'orcamento', gatilho: 'Cliente escolheu horário', modo: 'sugerido',
-    texto: 'Perfeito! Deixei pré-reservado {dia}, {data} às {hora}.\nPara confirmar, pedimos um sinal de {valor_sinal}, que é descontado do total. O saldo de {saldo} você paga no dia. Pode ser?' },
-  { codigo: 'T9', nome: 'Envio do Pix', coluna: 'orcamento', gatilho: 'Cliente aceitou o sinal', modo: 'sugerido',
-    texto: 'Segue a chave Pix para o sinal de {valor_sinal}:\n\n🔑 {chave_pix}\n👤 {favorecido}\n\nAssim que fizer, me manda o comprovante por aqui. 🙏' },
-  { codigo: 'T10', nome: 'Cobrança do sinal', coluna: 'orcamento', gatilho: '1 h sem comprovante após T9', modo: 'sugerido',
-    texto: '{nome}, ainda não recebi o comprovante do sinal. Seu horário de {data} às {hora} fica reservado por mais algumas horas, tá bom?' },
-  { codigo: 'T11', nome: 'Confirmação', coluna: 'agendados', gatilho: 'Vendedor confirmou o sinal e agendou', modo: 'automatico',
-    texto: 'Agendado! ✅\n\n📅 {dia}, {data} às {hora}\n🔧 {servico}\n🚗 {marca} {modelo}\n📍 {endereco}\n\nSinal recebido: {valor_sinal}. Saldo no dia: {saldo}.' },
-  { codigo: 'T12', nome: 'Lembrete', coluna: 'agendados', gatilho: 'Véspera do serviço, 10h', modo: 'automatico',
-    texto: 'Bom dia, {nome}! Passando para lembrar do seu horário amanhã, {data} às {hora}, para {servico}.\n📍 {endereco}\nAté lá!' },
+// Textos oficiais do documento "Templates Comerciais Dan Lub — WhatsApp" (05/12/2026).
+// Os valores em dinheiro ({valor}, {valor_sinal}, {saldo}) já saem com "R$".
+// Suba TEMPLATES_VERSAO sempre que mudar os textos padrão: quem já usa o protótipo recebe os novos.
+export const TEMPLATES_VERSAO = 2
+export const templates = [
+  { codigo: 'T1', nome: 'Primeiro contato', coluna: 'lead', gatilho: 'Em até 5 min depois que o cliente chamou', modo: 'sugerido',
+    texto: 'Olá, {nome}! Aqui é o {vendedor}, da Dan Lub Auto Center. Tudo bem?\nMe conta: qual serviço você está procurando hoje?' },
+  { codigo: 'T2', nome: 'Qualificação', coluna: 'interesse', gatilho: 'Logo que o cliente responder o T1', modo: 'sugerido',
+    texto: 'Perfeito! Pra eu te passar o valor certinho, me fala:\n- Marca e modelo do carro\n- Ano\n- Está sentindo algum problema (barulho, tranco, luz no painel)?' },
+  { codigo: 'T3', nome: 'Orçamento', coluna: 'orcamento', gatilho: 'Em até 30 min depois de ter marca, modelo, ano e serviço', modo: 'sugerido',
+    texto: '{nome}, segue o orçamento do seu {modelo}:\n\nServiço: {servico}\nIncluso: {itens_inclusos}\nValor: {valor}\nTempo de serviço: {tempo_servico}\n\nPosso ver um horário pra você essa semana?' },
+  { codigo: 'T4', nome: 'Follow-up 1', coluna: 'orcamento', gatilho: '2 h depois do orçamento, se o cliente não respondeu', modo: 'sugerido',
+    texto: '{nome}, conseguiu ver o orçamento do seu {modelo}? Ficou alguma dúvida que eu possa te ajudar?' },
+  { codigo: 'T5', nome: 'Follow-up 2', coluna: 'orcamento', gatilho: '24 h depois do orçamento, se continuar sem resposta', modo: 'sugerido',
+    texto: 'Oi, {nome}! Essa semana ainda tenho horário na {dia} às {hora} para o {servico}.\nQuer que eu reserve pra você?' },
+  { codigo: 'T6', nome: 'Follow-up 3 (último)', coluna: 'orcamento', gatilho: '72 h depois do orçamento, se continuar sem resposta', modo: 'sugerido',
+    texto: '{nome}, vou liberar os horários da agenda desta semana.\nSe ainda tiver interesse no {servico} do seu {modelo}, é só me chamar aqui que eu encaixo você.' },
+  { codigo: 'T7', nome: 'Agendamento', coluna: 'orcamento', gatilho: 'Quando o cliente aprovar o orçamento', modo: 'sugerido',
+    texto: 'Ótimo, {nome}! Tenho estes horários disponíveis:\n{horarios}\nQual fica melhor pra você?' },
+  { codigo: 'T8', nome: 'Explicação do sinal', coluna: 'orcamento', gatilho: 'Logo depois que o cliente escolher o dia e o horário', modo: 'sugerido',
+    texto: 'Perfeito! Aqui na Dan Lub a gente separa o horário exclusivamente pro seu carro, com o mecânico dedicado ao seu serviço.\nPor isso pedimos um sinal de {valor_sinal} para confirmar a reserva.\nEsse valor é descontado do total do serviço, e se precisar você pode reagendar avisando com 24 h de antecedência.\nPosso te enviar a chave Pix?' },
+  { codigo: 'T9', nome: 'Envio do Pix', coluna: 'orcamento', gatilho: 'Quando o cliente aceitar pagar o sinal', modo: 'sugerido',
+    texto: 'Chave Pix: {chave_pix}\nFavorecido: {favorecido}\nValor do sinal: {valor_sinal}\nAssim que enviar o comprovante aqui, eu já confirmo seu horário.' },
+  { codigo: 'T10', nome: 'Cobrança do sinal', coluna: 'orcamento', gatilho: '1 h depois do Pix, se o comprovante não chegou', modo: 'sugerido',
+    texto: '{nome}, seu horário de {dia} às {hora} está reservado aguardando o sinal.\nConsegue me mandar o comprovante? Assim eu já deixo tudo confirmado.' },
+  { codigo: 'T11', nome: 'Confirmação', coluna: 'agendados', gatilho: 'Assim que o comprovante chegar e o valor for conferido', modo: 'automatico',
+    texto: 'Comprovante recebido, {nome}! ✅\nSeu horário está confirmado:\n📅 {dia}, {data} às {hora}\n🚗 {marca} {modelo}\n🔧 {servico}\n💰 Valor total: {valor} (sinal de {valor_sinal} já pago, restante {saldo} no dia)\n📍 {endereco}\nNo dia anterior eu te mando um lembrete por aqui.' },
+  { codigo: 'T12', nome: 'Lembrete', coluna: 'agendados', gatilho: 'No dia anterior ao serviço, às 10h', modo: 'automatico',
+    texto: 'Oi, {nome}! Passando pra lembrar do seu horário amanhã, {data} às {hora}, para {servico} no seu {modelo}.\nEstá confirmado?' },
 ].map((t, i) => ({ id: `t${i + 1}`, ativo: true, ...t }))
 
 // gerador pseudoaleatório com semente fixa, para os dados serem sempre os mesmos
@@ -272,6 +276,7 @@ export function criarDadosIniciais() {
 
   return {
     versao: 1,
+    templatesVersao: TEMPLATES_VERSAO,
     usuarioAtualId: 'u2',
     conexao: { status: 'conectado', numero: '(11) 98888-0000', desde: at(-10, 9) },
     config: {
