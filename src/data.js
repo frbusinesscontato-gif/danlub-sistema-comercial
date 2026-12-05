@@ -34,10 +34,11 @@ const servicos = [
 // Textos oficiais do documento "Templates Comerciais Dan Lub — WhatsApp" (05/12/2026).
 // Os valores em dinheiro ({valor}, {valor_sinal}, {saldo}) já saem com "R$".
 // Suba TEMPLATES_VERSAO sempre que mudar os textos padrão: quem já usa o protótipo recebe os novos.
-export const TEMPLATES_VERSAO = 2
+// v3: sem artigo antes de {vendedor} e {servico}, para concordar com vendedoras e serviços de nome feminino.
+export const TEMPLATES_VERSAO = 3
 export const templates = [
   { codigo: 'T1', nome: 'Primeiro contato', coluna: 'lead', gatilho: 'Em até 5 min depois que o cliente chamou', modo: 'sugerido',
-    texto: 'Olá, {nome}! Aqui é o {vendedor}, da Dan Lub Auto Center. Tudo bem?\nMe conta: qual serviço você está procurando hoje?' },
+    texto: 'Olá, {nome}! Aqui é {vendedor}, da Dan Lub Auto Center. Tudo bem?\nMe conta: qual serviço você está procurando hoje?' },
   { codigo: 'T2', nome: 'Qualificação', coluna: 'interesse', gatilho: 'Logo que o cliente responder o T1', modo: 'sugerido',
     texto: 'Perfeito! Pra eu te passar o valor certinho, me fala:\n- Marca e modelo do carro\n- Ano\n- Está sentindo algum problema (barulho, tranco, luz no painel)?' },
   { codigo: 'T3', nome: 'Orçamento', coluna: 'orcamento', gatilho: 'Em até 30 min depois de ter marca, modelo, ano e serviço', modo: 'sugerido',
@@ -45,9 +46,9 @@ export const templates = [
   { codigo: 'T4', nome: 'Follow-up 1', coluna: 'orcamento', gatilho: '2 h depois do orçamento, se o cliente não respondeu', modo: 'sugerido',
     texto: '{nome}, conseguiu ver o orçamento do seu {modelo}? Ficou alguma dúvida que eu possa te ajudar?' },
   { codigo: 'T5', nome: 'Follow-up 2', coluna: 'orcamento', gatilho: '24 h depois do orçamento, se continuar sem resposta', modo: 'sugerido',
-    texto: 'Oi, {nome}! Essa semana ainda tenho horário na {dia} às {hora} para o {servico}.\nQuer que eu reserve pra você?' },
+    texto: 'Oi, {nome}! Essa semana ainda tenho horário na {dia} às {hora} para {servico}.\nQuer que eu reserve pra você?' },
   { codigo: 'T6', nome: 'Follow-up 3 (último)', coluna: 'orcamento', gatilho: '72 h depois do orçamento, se continuar sem resposta', modo: 'sugerido',
-    texto: '{nome}, vou liberar os horários da agenda desta semana.\nSe ainda tiver interesse no {servico} do seu {modelo}, é só me chamar aqui que eu encaixo você.' },
+    texto: '{nome}, vou liberar os horários da agenda desta semana.\nSe ainda tiver interesse em {servico} para o seu {modelo}, é só me chamar aqui que eu encaixo você.' },
   { codigo: 'T7', nome: 'Agendamento', coluna: 'orcamento', gatilho: 'Quando o cliente aprovar o orçamento', modo: 'sugerido',
     texto: 'Ótimo, {nome}! Tenho estes horários disponíveis:\n{horarios}\nQual fica melhor pra você?' },
   { codigo: 'T8', nome: 'Explicação do sinal', coluna: 'orcamento', gatilho: 'Logo depois que o cliente escolher o dia e o horário', modo: 'sugerido',
