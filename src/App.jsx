@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useStore } from './store.jsx'
+import { podeAdministrar, secoesDe, useStore } from './store.jsx'
+import { SECOES } from './data.js'
 import Conversas from './pages/Conversas.jsx'
 import Kanban from './pages/Kanban.jsx'
 import Agenda from './pages/Agenda.jsx'
@@ -12,22 +13,9 @@ import Conexao from './pages/Conexao.jsx'
 import Equipe from './pages/Equipe.jsx'
 import { CriarSenha, Login } from './pages/Acesso.jsx'
 
-const TODOS = ['dono', 'vendedor', 'mecânico']
-const COMERCIAL = ['dono', 'vendedor']
-const DONO = ['dono']
-
-const PAGINAS = [
-  { id: 'conversas', nome: 'Conversas', icone: '💬', C: Conversas, papeis: COMERCIAL },
-  { id: 'kanban', nome: 'Jornada', icone: '🗂️', C: Kanban, papeis: COMERCIAL },
-  { id: 'agenda', nome: 'Agenda', icone: '📅', C: Agenda, papeis: TODOS },
-  { id: 'notas', nome: 'Notas de serviço', icone: '🧾', C: Notas, papeis: TODOS },
-  { id: 'financeiro', nome: 'Financeiro', icone: '📊', C: Financeiro, papeis: DONO },
-  { id: 'meta', nome: 'Meta Ads', icone: '🎯', C: MetaAds, papeis: DONO },
-  { id: 'templates', nome: 'Templates', icone: '✉️', C: Templates, papeis: COMERCIAL },
-  { id: 'catalogo', nome: 'Catálogo', icone: '🛢️', C: Catalogo, papeis: DONO },
-  { id: 'conexao', nome: 'Conexão WhatsApp', icone: '📱', C: Conexao, papeis: DONO },
-  { id: 'equipe', nome: 'Equipe e acessos', icone: '👥', C: Equipe, papeis: DONO },
-]
+const TELAS = { conversas: Conversas, kanban: Kanban, agenda: Agenda, notas: Notas, financeiro: Financeiro,
+  meta: MetaAds, templates: Templates, catalogo: Catalogo, conexao: Conexao, equipe: Equipe }
+const PAGINAS = SECOES.map((x) => ({ ...x, C: TELAS[x.id] }))
 
 function lerRota() {
   const [pagina, param] = window.location.hash.replace('#/', '').split('/')
@@ -74,7 +62,18 @@ export default function App() {
   const usuario = s.usuarios.find((u) => u.id === s.usuarioAtualId && u.ativo)
   if (!usuario) return <><Login /><Avisos /></>
 
-  const minhas = PAGINAS.filter((p) => p.papeis.includes(usuario.papel))
+  const liberadas = secoesDe(s, usuario)
+  const admin = podeAdministrar(s, usuario)
+  const minhas = PAGINAS.filter((p) => liberadas.includes(p.id))
+  if (!minhas.length) {
+    return (
+      <div className="acesso"><div className="acesso-caixa"><div className="acesso-form">
+        <h2>Sem acesso liberado</h2>
+        <p className="muted">Seu perfil ainda não tem nenhuma seção liberada. Fale com a gerência.</p>
+        <button className="primario largo" onClick={() => acoes.sair()}>Sair</button>
+      </div></div><Avisos /></div>
+    )
+  }
   const def = minhas.find((p) => p.id === rota.pagina) ?? minhas[0]
   const Pagina = def.C
   const naoLidas = s.cards.reduce((a, c) => a + (c.naoLidas || 0), 0)
@@ -101,9 +100,10 @@ export default function App() {
           <div className="quem">
             <strong>{usuario.nome}</strong>
             <span>{usuario.email}</span>
+            <span className="perfil-tag">{s.perfis.find((p) => p.id === usuario.perfilId)?.nome}</span>
           </div>
           <button className="sair" onClick={() => { acoes.sair(); window.location.hash = '#/' }}>Sair</button>
-          {usuario.papel === 'dono' && (
+          {admin && (
             <button className="link" onClick={() => confirm('Apagar tudo o que foi feito e voltar aos dados de exemplo?') && acoes.reset()}>
               Restaurar dados de exemplo
             </button>
@@ -114,7 +114,7 @@ export default function App() {
         {s.conexao.status !== 'conectado' && def.id !== 'conexao' && (
           <div className="alerta">
             ⚠️ WhatsApp desconectado. As mensagens não estão chegando.{' '}
-            {usuario.papel === 'dono' ? <a href="#/conexao">Reconectar pelo QR Code</a> : 'Avise o administrador.'}
+            {liberadas.includes('conexao') ? <a href="#/conexao">Reconectar pelo QR Code</a> : 'Avise a gerência.'}
           </div>
         )}
         <Pagina param={def.id === rota.pagina ? rota.param : null} />

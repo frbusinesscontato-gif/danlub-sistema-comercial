@@ -38,7 +38,15 @@ export function infoCard(s, card) {
   return { cliente, veiculo, servico, vendedor, agendamento, nota }
 }
 
-export const cardDoCliente = (s, clienteId) => s.cards.find((c) => c.clienteId === clienteId)
+// ---------- perfis de acesso ----------
+export const perfilDe = (s, u) => s.perfis.find((p) => p.id === u?.perfilId)
+/** Seções que a pessoa pode abrir */
+export const secoesDe = (s, u) => perfilDe(s, u)?.secoes ?? []
+export const podeAdministrar = (s, u) => secoesDe(s, u).includes('equipe')
+export const vendedores = (s) => s.usuarios.filter((u) => u.perfilId === 'vendedor')
+export const mecanicos = (s) => s.usuarios.filter((u) => u.perfilId === 'mecanico')
+
+export const cardDoCliente =(s, clienteId) => s.cards.find((c) => c.clienteId === clienteId)
 
 /** Horários livres (início) num dia para uma duração em minutos */
 export function horariosLivres(s, dia, duracaoMin, ignorarAgId = null) {
@@ -177,13 +185,13 @@ export function StoreProvider({ children }) {
       sair: () => mutar((d) => { d.usuarioAtualId = null }),
 
       /** Cria a pessoa. Com senha: já pode entrar. Sem senha: gera um link para ela criar a própria. */
-      criarUsuario: ({ nome, email, papel, senha }) => {
+      criarUsuario: ({ nome, email, perfilId, senha }) => {
         const e = email.trim().toLowerCase()
         if (atual.current.usuarios.some((u) => u.email.toLowerCase() === e)) return { erro: 'Já existe alguém com este e-mail.' }
         const id = uid('u')
         const token = senha ? null : uid('cv') + uid('')
         mutar((d) => {
-          d.usuarios.push({ id, nome: nome.trim(), email: e, papel, ativo: true,
+          d.usuarios.push({ id, nome: nome.trim(), email: e, perfilId, ativo: true,
             senhaHash: senha ? hashSenha(e, senha) : null,
             convite: token ? { token, expira: new Date(Date.now() + 7 * 864e5).toISOString() } : null })
         })
@@ -210,6 +218,24 @@ export function StoreProvider({ children }) {
         })
         return null
       },
+      // ---------- perfis ----------
+      alternarSecao: (perfilId, secaoId) => mutar((d) => {
+        const p = d.perfis.find((x) => x.id === perfilId)
+        if (p.fixo) return
+        p.secoes = p.secoes.includes(secaoId) ? p.secoes.filter((x) => x !== secaoId) : [...p.secoes, secaoId]
+      }),
+      criarPerfil: (nome, copiarDe) => mutar((d) => {
+        const base = d.perfis.find((x) => x.id === copiarDe)
+        d.perfis.push({ id: uid('perfil'), nome: nome.trim(), secoes: base ? base.secoes.filter((x) => x !== 'equipe') : ['notas'] })
+      }),
+      renomearPerfil: (perfilId, nome) => mutar((d) => {
+        const p = d.perfis.find((x) => x.id === perfilId)
+        if (!p.fixo && nome.trim()) p.nome = nome.trim()
+      }),
+      removerPerfil: (perfilId) => mutar((d) => {
+        if (d.perfis.find((x) => x.id === perfilId)?.fixo || d.usuarios.some((u) => u.perfilId === perfilId)) return
+        d.perfis = d.perfis.filter((x) => x.id !== perfilId)
+      }),
       definirSenha: (userId, senha) => mutar((d) => {
         const u = d.usuarios.find((x) => x.id === userId)
         u.senhaHash = hashSenha(u.email, senha)
@@ -260,7 +286,7 @@ export function StoreProvider({ children }) {
           rastreio: ad ? (anuncioIdReferral ? 'referral' : 'texto do anúncio') : null,
         })
         const card = { id: uid('k'), clienteId, veiculoId: null, coluna: 'lead', servicoId: null, valorOrcamento: null,
-          vendedorId: d.usuarios.find((u) => u.id === d.usuarioAtualId)?.papel === 'vendedor' ? d.usuarioAtualId : 'u2',
+          vendedorId: d.usuarios.find((u) => u.id === d.usuarioAtualId)?.perfilId === 'vendedor' ? d.usuarioAtualId : 'u2',
           entrouColunaEm: agora, motivoPerda: null, naoLidas: 1 }
         d.cards.push(card)
         d.mensagens.push({ id: uid('m'), clienteId, direcao: 'in', texto, criadoEm: agora })

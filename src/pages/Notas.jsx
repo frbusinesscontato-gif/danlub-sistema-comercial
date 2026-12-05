@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { totaisNota, useStore } from '../store.jsx'
+import { mecanicos, totaisNota, useStore } from '../store.jsx'
 import { Etiqueta, Kpi } from '../components.jsx'
 import { brl, fmtData, fmtDataLonga, fmtHora, FORMAS_PAGAMENTO, pct, uid } from '../utils.js'
 import { ir } from '../App.jsx'
@@ -115,7 +115,7 @@ function EditorNota({ nota0 }) {
             {fechada ? <span>{s.usuarios.find((u) => u.id === n.mecanicoId)?.nome}</span> : (
               <select value={n.mecanicoId ?? ''} onChange={(e) => setN({ ...n, mecanicoId: e.target.value })}>
                 <option value="" disabled>Escolha…</option>
-                {s.usuarios.filter((u) => u.papel === 'mecânico').map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+                {mecanicos(s).map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
               </select>
             )}
           </div>

@@ -32,7 +32,7 @@ export function Login() {
     e.preventDefault()
     setErro(acoes.entrar(email, senha))
   }
-  const demo = s.usuarios.find((u) => u.papel === 'dono')
+  const demo = s.usuarios.find((u) => u.perfilId === 'gerencia')
 
   return (
     <Moldura>

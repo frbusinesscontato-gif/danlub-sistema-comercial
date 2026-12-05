@@ -308,11 +308,19 @@ input.qtd.largo { width: 96px; }
 .dre .sub td { font-weight: 600; }
 .dre .total td { font-weight: 700; font-size: 16px; border-top: 2px solid var(--texto); border-bottom: 0; }
 .dre .total.neg td:last-child { color: #b42318; }
-.funil { display: flex; flex-direction: column; gap: 10px; }
-.funil-linha { display: grid; grid-template-columns: 130px 1fr 40px 170px; gap: 10px; align-items: center; }
-.funil-barra { background: #eef0f3; border-radius: 4px; height: 14px; overflow: hidden; }
-.funil-barra div { background: var(--grafite); height: 100%; border-radius: 0 4px 4px 0; }
-.funil-linha strong { text-align: right; font-variant-numeric: tabular-nums; }
+/* permissões por perfil */
+.cartao-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+.cartao-topo h3 { margin: 0 0 4px; }
+.matriz-rolagem { overflow-x: auto; }
+.matriz th.col-secao { font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }
+.matriz th.col-secao span { display: block; font-size: 16px; margin-bottom: 2px; }
+.matriz td.centro { text-align: center; }
+.matriz input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--acento-forte); cursor: pointer; }
+.matriz input[type="checkbox"]:disabled { cursor: not-allowed; }
+.matriz .perfil-nome { min-width: 190px; }
+.matriz .perfil-nome input { width: 100%; font-weight: 600; }
+.matriz .perfil-nome small { display: block; margin-top: 2px; }
+.perfil-tag { display: inline-block; margin-top: 4px; font-size: 11px; color: var(--acento); }
 .grade-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .grade-form.largo { max-width: 720px; }
 

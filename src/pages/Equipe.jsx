@@ -3,12 +3,8 @@ import { useStore } from '../store.jsx'
 import { Etiqueta, Modal } from '../components.jsx'
 import { fmtData } from '../utils.js'
 import { senhaFraca } from './Acesso.jsx'
+import { SECOES } from '../data.js'
 
-const PAPEIS = [
-  ['vendedor', 'Vendedor', 'Conversas, jornada, agenda, notas e templates'],
-  ['mecânico', 'Mecânico', 'Agenda e notas de serviço'],
-  ['dono', 'Administrador', 'Tudo, inclusive financeiro, Meta Ads e equipe'],
-]
 const linkConvite = (token) => `${window.location.origin}${window.location.pathname}#/convite/${token}`
 
 export default function Equipe() {
@@ -28,7 +24,7 @@ export default function Equipe() {
       </header>
       <div className="cartao">
         <table className="tabela">
-          <thead><tr><th>Nome</th><th>E-mail (login)</th><th>Função</th><th>Acesso</th><th /></tr></thead>
+          <thead><tr><th>Nome</th><th>E-mail (login)</th><th>Perfil de acesso</th><th>Situação</th><th /></tr></thead>
           <tbody>
             {s.usuarios.map((u) => {
               const eu = u.id === s.usuarioAtualId
@@ -37,8 +33,9 @@ export default function Equipe() {
                   <td><b>{u.nome}</b>{eu && <small className="muted"> (você)</small>}</td>
                   <td>{u.email}</td>
                   <td>
-                    <select value={u.papel} disabled={eu} onChange={(e) => acoes.atualizarLista('usuarios', { ...u, papel: e.target.value })}>
-                      {PAPEIS.map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+                    <select value={u.perfilId} disabled={eu} title={eu ? 'Você não pode mudar o próprio perfil' : ''}
+                      onChange={(e) => acoes.atualizarLista('usuarios', { ...u, perfilId: e.target.value })}>
+                      {s.perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
                     </select>
                   </td>
                   <td>
@@ -63,10 +60,7 @@ export default function Equipe() {
           </tbody>
         </table>
       </div>
-      <div className="cartao">
-        <h3>O que cada função vê</h3>
-        <table className="tabela"><tbody>{PAPEIS.map(([v, r, d]) => <tr key={v}><td><b>{r}</b></td><td>{d}</td></tr>)}</tbody></table>
-      </div>
+      <Permissoes />
       {novo && <ModalNovo onFechar={() => setNovo(false)} onLink={setLink} />}
       {link && <ModalLink link={link} onFechar={() => setLink(null)} />}
       {senhaDe && <ModalSenha u={senhaDe} onFechar={() => setSenhaDe(null)} />}
@@ -74,9 +68,87 @@ export default function Equipe() {
   )
 }
 
+/** Matriz perfil × seção: marcar libera a seção no menu de quem tem o perfil */
+function Permissoes() {
+  const { s, acoes, avisar } = useStore()
+  const [novo, setNovo] = useState(null)
+  const meuPerfil = s.usuarios.find((u) => u.id === s.usuarioAtualId)?.perfilId
+
+  return (
+    <div className="cartao">
+      <div className="cartao-topo">
+        <div>
+          <h3>Permissões por perfil</h3>
+          <p className="muted">Marque as seções que cada setor pode abrir. Vale na hora para todas as pessoas daquele perfil.</p>
+        </div>
+        <button onClick={() => setNovo({ nome: '', copiarDe: 'vendedor' })}>+ Novo perfil</button>
+      </div>
+      <div className="matriz-rolagem">
+        <table className="tabela matriz">
+          <thead>
+            <tr>
+              <th>Perfil</th>
+              {SECOES.map((x) => <th key={x.id} className="col-secao"><span aria-hidden>{x.icone}</span>{x.nome}</th>)}
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {s.perfis.map((p) => {
+              const qtd = s.usuarios.filter((u) => u.perfilId === p.id).length
+              const travado = p.fixo || p.id === meuPerfil
+              return (
+                <tr key={p.id}>
+                  <td className="perfil-nome">
+                    {p.fixo ? <b>{p.nome}</b> : (
+                      <input defaultValue={p.nome} aria-label="Nome do perfil"
+                        onBlur={(e) => e.target.value.trim() !== p.nome && acoes.renomearPerfil(p.id, e.target.value)} />
+                    )}
+                    <small className="muted">{qtd} {qtd === 1 ? 'pessoa' : 'pessoas'}{p.fixo ? ' · acesso total' : ''}</small>
+                  </td>
+                  {SECOES.map((x) => (
+                    <td key={x.id} className="centro">
+                      <input type="checkbox" aria-label={`${p.nome}: ${x.nome}`}
+                        checked={p.secoes.includes(x.id)}
+                        disabled={p.fixo || (travado && x.id === 'equipe')}
+                        onChange={() => acoes.alternarSecao(p.id, x.id)} />
+                    </td>
+                  ))}
+                  <td>
+                    {!p.fixo && (
+                      <button className="pequeno link" disabled={qtd > 0} title={qtd ? 'Mude as pessoas deste perfil antes de remover' : ''}
+                        onClick={() => { if (confirm(`Remover o perfil "${p.nome}"?`)) { acoes.removerPerfil(p.id); avisar('Perfil removido') } }}>
+                        remover
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="dica">Gerência e administração sempre vê tudo, para ninguém ficar trancado fora. Quem tem “Equipe” marcado consegue mudar estas permissões.</p>
+      {novo && (
+        <Modal titulo="Novo perfil de acesso" onFechar={() => setNovo(null)} largura={420}>
+          <label className="campo">Nome do perfil<input value={novo.nome} placeholder="Ex.: Recepção" onChange={(e) => setNovo({ ...novo, nome: e.target.value })} autoFocus /></label>
+          <label className="campo">Começar com as permissões de
+            <select value={novo.copiarDe} onChange={(e) => setNovo({ ...novo, copiarDe: e.target.value })}>
+              {s.perfis.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            </select>
+          </label>
+          <footer>
+            <button onClick={() => setNovo(null)}>Cancelar</button>
+            <button className="primario" disabled={!novo.nome.trim()} onClick={() => { acoes.criarPerfil(novo.nome, novo.copiarDe); avisar(`Perfil ${novo.nome.trim()} criado`); setNovo(null) }}>Criar</button>
+          </footer>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
 function ModalNovo({ onFechar, onLink }) {
-  const { acoes, avisar } = useStore()
-  const [f, setF] = useState({ nome: '', email: '', papel: 'vendedor', modo: 'link', senha: '' })
+  const { s, acoes, avisar } = useStore()
+  const [f, setF] = useState({ nome: '', email: '', perfilId: 'vendedor', modo: 'link', senha: '' })
   const [erro, setErro] = useState(null)
   const salvar = () => {
     if (!f.nome.trim() || !/^\S+@\S+\.\S+$/.test(f.email)) return setErro('Preencha nome e um e-mail válido.')
@@ -93,9 +165,11 @@ function ModalNovo({ onFechar, onLink }) {
         <label className="campo">Nome<input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} autoFocus /></label>
         <label className="campo">E-mail (será o login)<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
       </div>
-      <label className="campo">Função
-        <select value={f.papel} onChange={(e) => setF({ ...f, papel: e.target.value })}>
-          {PAPEIS.map(([v, r, d]) => <option key={v} value={v}>{r} — {d}</option>)}
+      <label className="campo">Perfil de acesso
+        <select value={f.perfilId} onChange={(e) => setF({ ...f, perfilId: e.target.value })}>
+          {s.perfis.map((p) => (
+            <option key={p.id} value={p.id}>{p.nome} — {p.secoes.map((id) => SECOES.find((x) => x.id === id)?.nome).join(', ')}</option>
+          ))}
         </select>
       </label>
       <div className="opcoes">

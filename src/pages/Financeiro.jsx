@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { totaisNota, useStore } from '../store.jsx'
+import { mecanicos, totaisNota, useStore, vendedores } from '../store.jsx'
 import { Kpi, Modal } from '../components.jsx'
 import {
   addDays, brl, downloadCSV, fmtData, fmtDataLonga, fmtDiaSemana, pct, sameDay, startOfDay, startOfMonth, startOfWeek,
@@ -107,11 +107,11 @@ export default function Financeiro() {
         </select>
         <select value={f.mecanico} onChange={(e) => setF({ ...f, mecanico: e.target.value })}>
           <option value="">Todos os mecânicos</option>
-          {s.usuarios.filter((u) => u.papel === 'mecânico').map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+          {mecanicos(s).map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
         </select>
         <select value={f.vendedor} onChange={(e) => setF({ ...f, vendedor: e.target.value })}>
           <option value="">Todos os vendedores</option>
-          {s.usuarios.filter((u) => u.papel === 'vendedor').map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+          {vendedores(s).map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
         </select>
         <span className="espaco" />
         <button onClick={exportar}>⬇️ Excel (CSV)</button>
@@ -256,41 +256,12 @@ function DRE({ ini, fim, linhas }) {
 function Comercial({ ini, fim }) {
   const { s } = useStore()
   const dentro = (d) => new Date(d) >= ini && new Date(d) < fim
-  const clientesMes = s.clientes.filter((c) => dentro(c.criadoEm))
-  const cardsMes = s.cards.filter((k) => clientesMes.some((c) => c.id === k.clienteId))
-  const temAg = (k) => s.agendamentos.some((a) => a.cardId === k.id)
-  const leads = cardsMes.length
-  const interesse = cardsMes.filter((k) => k.servicoId).length
-  const orcamento = cardsMes.filter((k) => k.valorOrcamento != null && k.coluna !== 'interesse').length
-  const agendados = cardsMes.filter(temAg).length
-  const concluidos = cardsMes.filter((k) => k.coluna === 'concluido').length
   const perdidas = s.cards.filter((k) => k.coluna === 'perdida' && dentro(k.entrouColunaEm))
   const motivos = Object.entries(perdidas.reduce((a, k) => ({ ...a, [k.motivoPerda]: (a[k.motivoPerda] || 0) + 1 }), {}))
   const trafego = s.despesas.filter((d) => d.categoria === 'Tráfego' && dentro(d.data)).reduce((a, d) => a + d.valor, 0)
   const agMeta = s.agendamentos.filter((a) => dentro(a.inicio) && s.clientes.find((c) => c.id === s.cards.find((k) => k.id === a.cardId)?.clienteId)?.origem.startsWith('Meta')).length
-  const taxa = (a, b) => (b ? pct(a / b) : '—')
-  const etapas = [
-    ['Leads de entrada', leads, null],
-    ['Interesse', interesse, taxa(interesse, leads)],
-    ['Orçamento', orcamento, taxa(orcamento, interesse)],
-    ['Agendado', agendados, taxa(agendados, orcamento)],
-    ['Concluído', concluidos, taxa(concluidos, agendados)],
-  ]
   return (
-    <div className="duas-col">
-      <div className="cartao">
-        <h3>Funil comercial do mês</h3>
-        <div className="funil">
-          {etapas.map(([nome, v, t]) => (
-            <div key={nome} className="funil-linha">
-              <span className="funil-nome">{nome}</span>
-              <div className="funil-barra"><div style={{ width: `${leads ? (v / leads) * 100 : 0}%` }} /></div>
-              <strong>{v}</strong>
-              <small className="muted">{t ? `${t} da etapa anterior` : ''}</small>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div>
       <div className="cartao">
         <h3>Perdas e custo de aquisição</h3>
         <table className="tabela">

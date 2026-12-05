@@ -30,8 +30,9 @@ Todas as contas de exemplo usam a senha `danlub123` (definida em `src/data.js`, 
 
 | Conta | Função |
 |---|---|
-| gabriel@danlub.com.br | Administrador (vê tudo) |
-| ana@danlub.com.br, lucas@danlub.com.br | Vendedor |
+| gabriel@danlub.com.br | Gerência e administração (vê tudo) |
+| ana@danlub.com.br, lucas@danlub.com.br | Vendedor (conversas, jornada e notas) |
+| financeiro@danlub.com.br | Financeiro (notas e financeiro) |
 | ze@danlub.com.br, paulo@danlub.com.br | Mecânico (agenda e notas) |
 
 Na tela de login há o botão "preencher acesso de demonstração do dono".
@@ -44,7 +45,8 @@ Na tela de login há o botão "preencher acesso de demonstração do dono".
 | Jornada (Kanban) | 6 colunas, arrastar e soltar, motivo obrigatório na venda perdida, filtros por vendedor, serviço, origem e período, alerta de lead sem resposta há mais de 5 min. |
 | Agenda | Visões dia, semana e mês, só horários livres ao agendar (2 elevadores), reagendar arrastando (avisa o cliente), etiquetas Hoje/Amanhã/data/Reagendado/Faltou. |
 | Notas de serviço | Rascunho criado ao agendar, kit sugerido do serviço, custo e lucro automáticos, custo gravado na linha da nota, impressão/PDF. Fechar a nota conclui o card e lança no financeiro. |
-| Financeiro | Dia/semana/mês, indicadores, gráfico de faturamento por dia, serviços por tipo, origem do lead, DRE, funil comercial, custo por agendamento, despesas e exportação CSV. Visível só para o dono. |
+| Financeiro | Dia/semana/mês, indicadores, gráfico de faturamento por dia, serviços por tipo, origem do lead, DRE, perdas, custo por agendamento, despesas e exportação CSV. Visível para quem tem a seção liberada no perfil. |
+| Permissões por perfil | Em **Equipe e acessos**, uma tabela de perfis × seções: marque o que cada setor pode abrir. Dá para criar, renomear e remover perfis. Gerência e administração sempre vê tudo. |
 | Meta Ads | Cada lead de anúncio guarda campanha, anúncio e `ctwa_clid` (referral do clique para o WhatsApp, ou reconhecido pelo texto pronto do anúncio). Tela cruza campanha/anúncio com leads, orçamentos, agendados, vendas ganhas, valor ganho, custo por lead, custo por venda e ROAS. Eventos Lead, Agendamento e Compra (com valor) registrados para a API de Conversões do Meta. |
 | Login e equipe | Login por e-mail e senha. O administrador cadastra pessoas e define a senha ou gera um link (7 dias, uso único) para a pessoa criar a própria. Funções: administrador, vendedor, mecânico. |
 | Templates | T1–T12 editáveis com variáveis e prévia preenchida; painel da conversa mostra só os da etapa. Follow-ups T4/T5/T6 programados ao enviar o T3, cancelados quando o cliente responde, segurados fora de 8h–19h. |

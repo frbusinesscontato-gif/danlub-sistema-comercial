@@ -3,17 +3,43 @@
 import { addDays, hashSenha, startOfDay } from './utils.js'
 
 // Versão da estrutura dos dados salvos no navegador. Ao mudar, os dados de teste são recriados.
-export const VERSAO_DADOS = 2
+export const VERSAO_DADOS = 3
 
 // Acesso de demonstração do protótipo (todas as contas): veja o README.
 export const SENHA_DEMO = 'danlub123'
 
+/** Seções (abas) do sistema que podem ser liberadas por perfil */
+export const SECOES = [
+  { id: 'conversas', nome: 'Conversas', icone: '💬' },
+  { id: 'kanban', nome: 'Jornada', icone: '🗂️' },
+  { id: 'agenda', nome: 'Agenda', icone: '📅' },
+  { id: 'notas', nome: 'Notas de serviço', icone: '🧾' },
+  { id: 'financeiro', nome: 'Financeiro', icone: '📊' },
+  { id: 'meta', nome: 'Meta Ads', icone: '🎯' },
+  { id: 'templates', nome: 'Templates', icone: '✉️' },
+  { id: 'catalogo', nome: 'Catálogo', icone: '🛢️' },
+  { id: 'conexao', nome: 'Conexão WhatsApp', icone: '📱' },
+  { id: 'equipe', nome: 'Equipe e acessos', icone: '👥' },
+]
+
+/**
+ * Perfis de acesso (setores). "Gerência e administração" vê tudo e não pode ser editado,
+ * para ninguém ficar trancado para fora da tela de Equipe.
+ */
+export const perfisIniciais = [
+  { id: 'gerencia', nome: 'Gerência e administração', secoes: SECOES.map((x) => x.id), fixo: true },
+  { id: 'vendedor', nome: 'Vendedor', secoes: ['conversas', 'kanban', 'notas'] },
+  { id: 'financeiro', nome: 'Financeiro', secoes: ['notas', 'financeiro'] },
+  { id: 'mecanico', nome: 'Mecânico', secoes: ['agenda', 'notas'] },
+]
+
 const usuarios = [
-  { id: 'u1', nome: 'Gabriel', email: 'gabriel@danlub.com.br', papel: 'dono' },
-  { id: 'u2', nome: 'Ana', email: 'ana@danlub.com.br', papel: 'vendedor' },
-  { id: 'u3', nome: 'Lucas', email: 'lucas@danlub.com.br', papel: 'vendedor' },
-  { id: 'u4', nome: 'Zé Carlos', email: 'ze@danlub.com.br', papel: 'mecânico' },
-  { id: 'u5', nome: 'Paulo', email: 'paulo@danlub.com.br', papel: 'mecânico' },
+  { id: 'u1', nome: 'Gabriel', email: 'gabriel@danlub.com.br', perfilId: 'gerencia' },
+  { id: 'u2', nome: 'Ana', email: 'ana@danlub.com.br', perfilId: 'vendedor' },
+  { id: 'u3', nome: 'Lucas', email: 'lucas@danlub.com.br', perfilId: 'vendedor' },
+  { id: 'u6', nome: 'Carla', email: 'financeiro@danlub.com.br', perfilId: 'financeiro' },
+  { id: 'u4', nome: 'Zé Carlos', email: 'ze@danlub.com.br', perfilId: 'mecanico' },
+  { id: 'u5', nome: 'Paulo', email: 'paulo@danlub.com.br', perfilId: 'mecanico' },
 ].map((u) => ({ ...u, ativo: true, senhaHash: hashSenha(u.email, SENHA_DEMO), convite: null }))
 
 // Campanhas e anúncios do Meta Ads (clique para o WhatsApp). O "texto pronto" é a mensagem
@@ -349,6 +375,7 @@ export function criarDadosIniciais() {
       favorecido: 'Dan Lub Auto Center LTDA',
       endereco: 'Rua das Oficinas, 123 — São Paulo/SP',
     },
+    perfis: structuredClone(perfisIniciais),
     usuarios, produtos, servicos, templates,
     clientes, veiculos, cards, mensagens, followups, agendamentos, notas, despesas,
     proximoNumeroNota: numeroNota + 1,

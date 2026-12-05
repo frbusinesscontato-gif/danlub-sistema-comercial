@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { infoCard, useStore } from '../store.jsx'
+import { infoCard, useStore, vendedores } from '../store.jsx'
 import { MiniCard, ModalAgendar, ModalMotivo } from '../components.jsx'
 import { addDays, brl, COLUNAS, startOfDay } from '../utils.js'
 import { ir } from '../App.jsx'
@@ -51,7 +51,7 @@ export default function Kanban() {
         <div className="filtros">
           <select value={f.vendedor} onChange={(e) => setF({ ...f, vendedor: e.target.value })}>
             <option value="">Todos os vendedores</option>
-            {s.usuarios.filter((u) => u.papel === 'vendedor').map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+            {vendedores(s).map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
           </select>
           <select value={f.servico} onChange={(e) => setF({ ...f, servico: e.target.value })}>
             <option value="">Todos os serviços</option>
