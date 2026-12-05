@@ -1,0 +1,288 @@
+// Dados de exemplo do protótipo. Tudo é fictício e gerado em relação à data de hoje,
+// para que as etiquetas Hoje/Amanhã e o financeiro sempre façam sentido.
+import { addDays, startOfDay } from './utils.js'
+
+const usuarios = [
+  { id: 'u1', nome: 'Gabriel', papel: 'dono' },
+  { id: 'u2', nome: 'Ana', papel: 'vendedor' },
+  { id: 'u3', nome: 'Lucas', papel: 'vendedor' },
+  { id: 'u4', nome: 'Zé Carlos', papel: 'mecânico' },
+  { id: 'u5', nome: 'Paulo', papel: 'mecânico' },
+]
+
+const produtos = [
+  { id: 'p1', nome: 'Óleo 5W30 sintético', categoria: 'Óleo', unidade: 'Litro', custo: 32, preco: 55 },
+  { id: 'p2', nome: 'Óleo 15W40 mineral', categoria: 'Óleo', unidade: 'Litro', custo: 22, preco: 38 },
+  { id: 'p3', nome: 'Filtro de óleo', categoria: 'Filtro', unidade: 'Unidade', custo: 18, preco: 35 },
+  { id: 'p4', nome: 'Filtro de ar', categoria: 'Filtro', unidade: 'Unidade', custo: 25, preco: 50 },
+  { id: 'p5', nome: 'Fluido ATF (câmbio)', categoria: 'Fluido', unidade: 'Litro', custo: 40, preco: 70 },
+  { id: 'p6', nome: 'Limpador de injeção', categoria: 'Fluido', unidade: 'Unidade', custo: 30, preco: 60 },
+  { id: 'p7', nome: 'Pneu 265/65 R17 AT', categoria: 'Pneu', unidade: 'Unidade', custo: 650, preco: 890 },
+  { id: 'p8', nome: 'Kit suspensão lift 2"', categoria: 'Off-road', unidade: 'Jogo', custo: 1800, preco: 2600 },
+  { id: 'p9', nome: 'Pastilha de freio', categoria: 'Peça', unidade: 'Jogo', custo: 90, preco: 160 },
+]
+
+const servicos = [
+  { id: 's1', nome: 'Troca de óleo', preco: 80, duracao: 60, cor: '#d97706', kit: [{ produtoId: 'p1', qtd: 4 }, { produtoId: 'p3', qtd: 1 }] },
+  { id: 's2', nome: 'Alinhamento e balanceamento', preco: 140, duracao: 60, cor: '#2563eb', kit: [] },
+  { id: 's3', nome: 'Troca de pneus', preco: 60, duracao: 60, cor: '#0d9488', kit: [{ produtoId: 'p7', qtd: 4 }] },
+  { id: 's4', nome: 'Troca de fluido do câmbio', preco: 250, duracao: 120, cor: '#7c3aed', kit: [{ produtoId: 'p5', qtd: 6 }] },
+  { id: 's5', nome: 'Limpeza de injeção', preco: 220, duracao: 120, cor: '#db2777', kit: [{ produtoId: 'p6', qtd: 1 }] },
+  { id: 's6', nome: 'Instalação off-road (lift)', preco: 900, duracao: 180, cor: '#65a30d', kit: [{ produtoId: 'p8', qtd: 1 }] },
+]
+
+const templates = [
+  { codigo: 'T1', nome: 'Primeiro contato', coluna: 'lead', gatilho: 'Nova conversa', modo: 'sugerido',
+    texto: 'Olá, {nome}! Aqui é {vendedor}, da Dan Lub Auto Center 👋\nObrigado pelo contato! Me conta: qual serviço você está procurando para o seu carro?' },
+  { codigo: 'T2', nome: 'Qualificação', coluna: 'interesse', gatilho: 'Cliente respondeu o T1', modo: 'sugerido',
+    texto: 'Perfeito, {nome}! Para eu te passar o valor certinho do {servico}, me informa a marca, o modelo e o ano do seu carro?' },
+  { codigo: 'T3', nome: 'Orçamento', coluna: 'orcamento', gatilho: 'Vendedor preencheu serviço e valor', modo: 'sugerido',
+    texto: '{nome}, segue o orçamento para o seu {marca} {modelo} {ano}:\n\n🔧 Serviço: {servico}\n📦 Inclui: {itens_inclusos}\n💰 Valor: {valor}\n⏱️ Tempo de serviço: {tempo_servico}\n\nPosso já reservar um horário para você?' },
+  { codigo: 'T4', nome: 'Follow-up 2 h', coluna: 'orcamento', gatilho: '2 h sem resposta após T3', modo: 'sugerido',
+    texto: 'Oi, {nome}! Conseguiu ver o orçamento do {servico}? Qualquer dúvida, estou por aqui. 🙂' },
+  { codigo: 'T5', nome: 'Follow-up 24 h', coluna: 'orcamento', gatilho: '24 h sem resposta após T3', modo: 'sugerido',
+    texto: '{nome}, tenho um horário livre {dia}, {data} às {hora} para o seu {modelo}. Quer que eu reserve para você?' },
+  { codigo: 'T6', nome: 'Follow-up 72 h', coluna: 'orcamento', gatilho: '72 h sem resposta após T3', modo: 'sugerido',
+    texto: '{nome}, vou encerrar seu atendimento por aqui, tudo bem? Se quiser retomar o orçamento do {servico}, é só me chamar. 😉' },
+  { codigo: 'T7', nome: 'Agendamento', coluna: 'orcamento', gatilho: 'Cliente aprovou', modo: 'sugerido',
+    texto: 'Ótimo, {nome}! Tenho estes horários livres para o {servico}:\n\n{horarios}\n\nQual fica melhor para você?' },
+  { codigo: 'T8', nome: 'Explicação do sinal', coluna: 'orcamento', gatilho: 'Cliente escolheu horário', modo: 'sugerido',
+    texto: 'Perfeito! Deixei pré-reservado {dia}, {data} às {hora}.\nPara confirmar, pedimos um sinal de {valor_sinal}, que é descontado do total. O saldo de {saldo} você paga no dia. Pode ser?' },
+  { codigo: 'T9', nome: 'Envio do Pix', coluna: 'orcamento', gatilho: 'Cliente aceitou o sinal', modo: 'sugerido',
+    texto: 'Segue a chave Pix para o sinal de {valor_sinal}:\n\n🔑 {chave_pix}\n👤 {favorecido}\n\nAssim que fizer, me manda o comprovante por aqui. 🙏' },
+  { codigo: 'T10', nome: 'Cobrança do sinal', coluna: 'orcamento', gatilho: '1 h sem comprovante após T9', modo: 'sugerido',
+    texto: '{nome}, ainda não recebi o comprovante do sinal. Seu horário de {data} às {hora} fica reservado por mais algumas horas, tá bom?' },
+  { codigo: 'T11', nome: 'Confirmação', coluna: 'agendados', gatilho: 'Vendedor confirmou o sinal e agendou', modo: 'automatico',
+    texto: 'Agendado! ✅\n\n📅 {dia}, {data} às {hora}\n🔧 {servico}\n🚗 {marca} {modelo}\n📍 {endereco}\n\nSinal recebido: {valor_sinal}. Saldo no dia: {saldo}.' },
+  { codigo: 'T12', nome: 'Lembrete', coluna: 'agendados', gatilho: 'Véspera do serviço, 10h', modo: 'automatico',
+    texto: 'Bom dia, {nome}! Passando para lembrar do seu horário amanhã, {data} às {hora}, para {servico}.\n📍 {endereco}\nAté lá!' },
+].map((t, i) => ({ id: `t${i + 1}`, ativo: true, ...t }))
+
+// gerador pseudoaleatório com semente fixa, para os dados serem sempre os mesmos
+function rng(seed) {
+  let s = seed
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648
+    return s / 2147483648
+  }
+}
+
+const NOMES = ['Rafael Souza', 'Mariana Lima', 'Carlos Pereira', 'Juliana Alves', 'Bruno Costa', 'Fernanda Rocha',
+  'Diego Martins', 'Patrícia Gomes', 'Thiago Ribeiro', 'Camila Duarte', 'Eduardo Nunes', 'Larissa Freitas',
+  'Marcelo Teixeira', 'Aline Barbosa', 'Rodrigo Pinto', 'Vanessa Moreira', 'Felipe Araújo', 'Beatriz Cardoso',
+  'André Melo', 'Renata Castro', 'Gustavo Dias', 'Tatiane Ramos', 'Leonardo Farias', 'Priscila Monteiro',
+  'Vinícius Lopes', 'Daniela Santana', 'Ricardo Mendes', 'Sabrina Correia', 'Otávio Batista', 'Helena Vieira',
+  'Paulo Henrique', 'Simone Cunha', 'Igor Nascimento', 'Letícia Prado', 'Fábio Rezende', 'Natália Brito']
+const CARROS = [['Toyota', 'Hilux'], ['Ford', 'Ranger'], ['Jeep', 'Compass'], ['Chevrolet', 'S10'], ['VW', 'Amarok'],
+  ['Mitsubishi', 'L200 Triton'], ['Fiat', 'Toro'], ['Honda', 'Civic'], ['Hyundai', 'Creta'], ['Jeep', 'Renegade'],
+  ['Toyota', 'Corolla'], ['Suzuki', 'Jimny']]
+const ORIGENS_SEED = ['Meta Ads · Off-road', 'Meta Ads · Troca de óleo', 'Meta Ads · Troca de óleo', 'Google', 'Indicação', 'Orgânico']
+
+function placa(r) {
+  const L = 'ABCDEFGHJKLMNPRSTUVWXYZ'
+  const l = () => L[Math.floor(r() * L.length)]
+  const n = () => Math.floor(r() * 10)
+  return `${l()}${l()}${l()}${n()}${l()}${n()}${n()}`
+}
+
+export function criarDadosIniciais() {
+  const r = rng(42)
+  const agora = new Date()
+  const hoje = startOfDay(agora)
+  const at = (dias, h, m = 0) => {
+    const x = addDays(hoje, dias)
+    x.setHours(h, m, 0, 0)
+    return x.toISOString()
+  }
+  const minsAtras = (m) => new Date(agora.getTime() - m * 60000).toISOString()
+
+  const clientes = []
+  const veiculos = []
+  const cards = []
+  const mensagens = []
+  const followups = []
+  const agendamentos = []
+  const notas = []
+  let nomeIdx = 0
+  let numeroNota = 1000
+
+  function novoCliente({ origem, criadoEm, veiculo = true }) {
+    const nome = NOMES[nomeIdx++ % NOMES.length]
+    const id = `c${clientes.length + 1}`
+    clientes.push({
+      id, nome, origem: origem ?? ORIGENS_SEED[Math.floor(r() * ORIGENS_SEED.length)],
+      telefone: `(11) 9${Math.floor(1000 + r() * 8999)}-${Math.floor(1000 + r() * 8999)}`, criadoEm,
+    })
+    let veiculoId = null
+    if (veiculo) {
+      const [marca, modelo] = CARROS[Math.floor(r() * CARROS.length)]
+      veiculoId = `v${veiculos.length + 1}`
+      veiculos.push({ id: veiculoId, clienteId: id, marca, modelo, ano: 2014 + Math.floor(r() * 11), placa: placa(r), km: 30000 + Math.floor(r() * 120000) })
+    }
+    return { clienteId: id, veiculoId }
+  }
+  const msg = (clienteId, direcao, texto, criadoEm, extra = {}) =>
+    mensagens.push({ id: `m${mensagens.length + 1}`, clienteId, direcao, texto, criadoEm, ...extra })
+
+  function itensDoServico(servico) {
+    const itens = [{ id: `i${Math.floor(r() * 1e9)}`, tipo: 'servico', itemId: servico.id, nome: servico.nome, qtd: 1, custo: 0, preco: servico.preco }]
+    for (const k of servico.kit) {
+      const p = produtos.find((x) => x.id === k.produtoId)
+      itens.push({ id: `i${Math.floor(r() * 1e9)}`, tipo: 'produto', itemId: p.id, nome: p.nome, qtd: k.qtd, custo: p.custo, preco: p.preco })
+    }
+    return itens
+  }
+  const totalItens = (itens) => itens.reduce((s, i) => s + i.qtd * i.preco, 0)
+
+  // ---------- Histórico: serviços concluídos nos últimos ~45 dias ----------
+  const pesos = ['s1', 's1', 's1', 's1', 's2', 's2', 's2', 's3', 's4', 's5', 's5', 's6']
+  for (let dia = -45; dia <= -1; dia++) {
+    const data = addDays(hoje, dia)
+    if (data.getDay() === 0) continue
+    const qtd = Math.floor(r() * 4) + (data.getDay() === 6 ? 2 : 1)
+    for (let k = 0; k < qtd; k++) {
+      const sorteado = pesos[Math.floor(r() * pesos.length)]
+      const servico = servicos.find((s) => s.id === sorteado)
+      const hora = 8 + Math.floor(r() * 9)
+      const { clienteId, veiculoId } = novoCliente({ criadoEm: at(dia - 3, 10) })
+      const itens = itensDoServico(servico)
+      const valor = totalItens(itens)
+      const desconto = r() < 0.25 ? Math.round(valor * 0.05) : 0
+      const sinal = valor > 300 ? 100 : 50
+      const cardId = `k${cards.length + 1}`
+      cards.push({ id: cardId, clienteId, veiculoId, coluna: 'concluido', servicoId: servico.id, valorOrcamento: valor,
+        vendedorId: r() < 0.55 ? 'u2' : 'u3', entrouColunaEm: at(dia, hora + 1), motivoPerda: null })
+      agendamentos.push({ id: `a${agendamentos.length + 1}`, cardId, inicio: at(dia, hora), fim: at(dia, hora + servico.duracao / 60),
+        valorSinal: sinal, sinalPagoEm: at(dia - 2, 15), status: 'realizado' })
+      notas.push({ id: `n${notas.length + 1}`, numero: ++numeroNota, cardId, clienteId, veiculoId, dataServico: at(dia, hora),
+        mecanicoId: r() < 0.5 ? 'u4' : 'u5', itens, desconto, sinal, formaPagamento: ['Pix', 'Pix', 'Crédito', 'Débito', 'Dinheiro'][Math.floor(r() * 5)],
+        status: 'fechada', fechadaEm: at(dia, hora + 1), placa: null, km: null })
+    }
+  }
+
+  // ---------- Vendas perdidas recentes ----------
+  for (let k = 0; k < 6; k++) {
+    const dia = -1 - Math.floor(r() * 25)
+    const { clienteId, veiculoId } = novoCliente({ criadoEm: at(dia - 4, 9) })
+    const servico = servicos[Math.floor(r() * servicos.length)]
+    cards.push({ id: `k${cards.length + 1}`, clienteId, veiculoId, coluna: 'perdida', servicoId: servico.id,
+      valorOrcamento: totalItens(itensDoServico(servico)), vendedorId: k % 2 ? 'u2' : 'u3', entrouColunaEm: at(dia, 11),
+      motivoPerda: ['Sem resposta', 'Preço', 'Já fez em outro lugar', 'Sem resposta', 'Desqualificado', 'Preço'][k] })
+    msg(clienteId, 'in', `Oi, quanto fica ${servico.nome.toLowerCase()}?`, at(dia - 4, 9))
+  }
+
+  // ---------- Pipeline ativo (o que o vendedor vê hoje) ----------
+  // Lead de entrada
+  ;[
+    { texto: 'Quero ver a linha off-road', origem: 'Meta Ads · Off-road', min: 3 },
+    { texto: 'Boa tarde! Vocês fazem troca de óleo no sábado?', origem: 'Meta Ads · Troca de óleo', min: 12 },
+    { texto: 'Oi, vi o anúncio de vocês', origem: 'Meta Ads · Troca de óleo', min: 41 },
+  ].forEach((l) => {
+    const { clienteId } = novoCliente({ origem: l.origem, criadoEm: minsAtras(l.min), veiculo: false })
+    cards.push({ id: `k${cards.length + 1}`, clienteId, veiculoId: null, coluna: 'lead', servicoId: null, valorOrcamento: null,
+      vendedorId: 'u2', entrouColunaEm: minsAtras(l.min), motivoPerda: null, naoLidas: 1 })
+    msg(clienteId, 'in', l.texto, minsAtras(l.min))
+  })
+
+  // Interesse
+  ;[
+    { s: 's2', vend: 'u3', min: 95 },
+    { s: 's5', vend: 'u2', min: 180 },
+  ].forEach((l) => {
+    const { clienteId, veiculoId } = novoCliente({ criadoEm: minsAtras(l.min + 30) })
+    const nome = clientes.find((c) => c.id === clienteId).nome.split(' ')[0]
+    const vendedor = usuarios.find((u) => u.id === l.vend).nome
+    const servico = servicos.find((s) => s.id === l.s)
+    cards.push({ id: `k${cards.length + 1}`, clienteId, veiculoId, coluna: 'interesse', servicoId: l.s, valorOrcamento: null,
+      vendedorId: l.vend, entrouColunaEm: minsAtras(l.min), motivoPerda: null })
+    msg(clienteId, 'in', 'Olá, boa tarde!', minsAtras(l.min + 30))
+    msg(clienteId, 'out', `Olá, ${nome}! Aqui é ${vendedor}, da Dan Lub Auto Center 👋\nObrigado pelo contato! Me conta: qual serviço você está procurando para o seu carro?`, minsAtras(l.min + 25), { templateCodigo: 'T1', enviadoPor: l.vend })
+    msg(clienteId, 'in', `Queria fazer ${servico.nome.toLowerCase()}`, minsAtras(l.min))
+  })
+
+  // Orçamento (com follow-ups programados)
+  ;[
+    { s: 's1', vend: 'u2', horasAtras: 1 },
+    { s: 's6', vend: 'u3', horasAtras: 26 },
+    { s: 's4', vend: 'u2', horasAtras: 50 },
+  ].forEach((l) => {
+    const { clienteId, veiculoId } = novoCliente({ criadoEm: minsAtras(l.horasAtras * 60 + 120) })
+    const servico = servicos.find((s) => s.id === l.s)
+    const valor = totalItens(itensDoServico(servico))
+    const cardId = `k${cards.length + 1}`
+    const t3 = minsAtras(l.horasAtras * 60)
+    cards.push({ id: cardId, clienteId, veiculoId, coluna: 'orcamento', servicoId: l.s, valorOrcamento: valor,
+      vendedorId: l.vend, entrouColunaEm: t3, motivoPerda: null, t3EnviadoEm: t3 })
+    msg(clienteId, 'in', `Quanto fica ${servico.nome.toLowerCase()}?`, minsAtras(l.horasAtras * 60 + 60))
+    msg(clienteId, 'out', `Segue o orçamento: ${servico.nome} por ${valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}. Posso já reservar um horário para você?`, t3, { templateCodigo: 'T3', enviadoPor: l.vend })
+    ;[['T4', 2], ['T5', 24], ['T6', 72]].forEach(([codigo, h]) => {
+      const quando = new Date(new Date(t3).getTime() + h * 3600000)
+      const enviado = quando < agora
+      followups.push({ id: `f${followups.length + 1}`, cardId, templateCodigo: codigo, agendadoPara: quando.toISOString(),
+        status: enviado ? 'enviado' : 'pendente' })
+      if (enviado) msg(clienteId, 'out', codigo === 'T4' ? 'Oi! Conseguiu ver o orçamento? Qualquer dúvida, estou por aqui. 🙂' : 'Tenho um horário livre amanhã para o seu carro. Quer que eu reserve?', quando.toISOString(), { templateCodigo: codigo, enviadoPor: l.vend })
+    })
+  })
+
+  // Agendados: hoje, amanhã e daqui a 3 dias
+  ;[
+    { s: 's1', dia: 0, h: 14 },
+    { s: 's2', dia: 0, h: 16 },
+    { s: 's6', dia: 1, h: 9 },
+    { s: 's1', dia: 1, h: 15 },
+    { s: 's5', dia: 3, h: 10 },
+  ].forEach((l, idx) => {
+    let dia = l.dia
+    // serviços de "hoje" ficam depois da hora atual; se já for tarde, vão para amanhã
+    if (dia === 0 && agora.getHours() + 1 > l.h) {
+      l.h = agora.getHours() + 1 + (idx % 2)
+      if (l.h + servicos.find((s) => s.id === l.s).duracao / 60 > 19) { dia = 1; l.h = 11 + idx }
+    }
+    if (addDays(hoje, dia).getDay() === 0) dia += 1
+    const { clienteId, veiculoId } = novoCliente({ criadoEm: at(dia - 4, 10) })
+    const servico = servicos.find((s) => s.id === l.s)
+    const itens = itensDoServico(servico)
+    const valor = totalItens(itens)
+    const cardId = `k${cards.length + 1}`
+    const sinal = valor > 300 ? 100 : 50
+    cards.push({ id: cardId, clienteId, veiculoId, coluna: 'agendados', servicoId: l.s, valorOrcamento: valor,
+      vendedorId: idx % 2 ? 'u3' : 'u2', entrouColunaEm: at(Math.min(dia - 1, -1), 11), motivoPerda: null })
+    agendamentos.push({ id: `a${agendamentos.length + 1}`, cardId, inicio: at(dia, l.h), fim: at(dia, l.h + servico.duracao / 60),
+      valorSinal: sinal, sinalPagoEm: at(Math.min(dia - 1, -1), 11), status: idx === 3 ? 'reagendado' : 'agendado' })
+    notas.push({ id: `n${notas.length + 1}`, numero: null, cardId, clienteId, veiculoId, dataServico: at(dia, l.h),
+      mecanicoId: null, itens, desconto: 0, sinal, formaPagamento: 'Pix', status: 'rascunho', fechadaEm: null, placa: null, km: null })
+    msg(clienteId, 'out', `Agendado! ✅ ${servico.nome}.`, at(Math.min(dia - 1, -1), 11), { templateCodigo: 'T11', enviadoPor: 'u2' })
+    msg(clienteId, 'in', 'Combinado, obrigado!', at(Math.min(dia - 1, -1), 11, 5))
+  })
+
+  // numera os rascunhos depois do histórico
+  notas.filter((n) => n.status === 'rascunho').forEach((n) => { n.numero = null })
+
+  const despesas = []
+  for (let m = 0; m < 2; m++) {
+    const base = new Date(hoje.getFullYear(), hoje.getMonth() - m, 5)
+    const iso = base.toISOString()
+    despesas.push(
+      { id: `d${despesas.length + 1}`, descricao: 'Aluguel do galpão', categoria: 'Aluguel', valor: 3500, data: iso },
+      { id: `d${despesas.length + 2}`, descricao: 'Salários', categoria: 'Salários', valor: 7800, data: iso },
+      { id: `d${despesas.length + 3}`, descricao: 'Verba Meta Ads', categoria: 'Tráfego', valor: 1500, data: iso },
+      { id: `d${despesas.length + 4}`, descricao: 'Energia e internet', categoria: 'Outras', valor: 620, data: iso },
+    )
+  }
+
+  return {
+    versao: 1,
+    usuarioAtualId: 'u2',
+    conexao: { status: 'conectado', numero: '(11) 98888-0000', desde: at(-10, 9) },
+    config: {
+      modoEnvio: 'sugerido',
+      valorSinalPadrao: 100,
+      chavePix: 'pix@danlub.com.br',
+      favorecido: 'Dan Lub Auto Center LTDA',
+      endereco: 'Rua das Oficinas, 123 — São Paulo/SP',
+    },
+    usuarios, produtos, servicos, templates,
+    clientes, veiculos, cards, mensagens, followups, agendamentos, notas, despesas,
+    proximoNumeroNota: numeroNota + 1,
+  }
+}

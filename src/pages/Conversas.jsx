@@ -1,0 +1,281 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { cardDoCliente, infoCard, textoTemplate, useStore } from '../store.jsx'
+import { Avatar, Etiqueta, EtiquetasAgenda, Modal, ModalAgendar, ModalMotivo } from '../components.jsx'
+import { brl, colunaNome, COLUNAS, fmtData, fmtHora, ORIGENS, sameDay } from '../utils.js'
+import { ir } from '../App.jsx'
+
+export default function Conversas({ param }) {
+  const { s, acoes } = useStore()
+  const [busca, setBusca] = useState('')
+  const [novoLead, setNovoLead] = useState(false)
+
+  const conversas = useMemo(() => {
+    const ultima = {}
+    for (const m of s.mensagens) if (!ultima[m.clienteId] || m.criadoEm > ultima[m.clienteId].criadoEm) ultima[m.clienteId] = m
+    return s.cards
+      .filter((c) => ultima[c.clienteId] && c.coluna !== 'concluido')
+      .map((c) => ({ card: c, cliente: s.clientes.find((x) => x.id === c.clienteId), ultima: ultima[c.clienteId] }))
+      .filter((x) => x.cliente.nome.toLowerCase().includes(busca.toLowerCase()))
+      .sort((a, b) => b.ultima.criadoEm.localeCompare(a.ultima.criadoEm))
+  }, [s.mensagens, s.cards, s.clientes, busca])
+
+  const selId = param ?? conversas[0]?.cliente.id
+  const card = cardDoCliente(s, selId)
+
+  return (
+    <div className="conversas">
+      <section className="lista-conversas">
+        <div className="lista-topo">
+          <input placeholder="Buscar conversa" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <button className="primario pequeno" onClick={() => setNovoLead(true)} title="Simula um número novo mandando mensagem">+ Simular lead</button>
+        </div>
+        {conversas.map(({ card: c, cliente, ultima }) => (
+          <a key={c.id} href={`#/conversas/${cliente.id}`} className={`item-conversa ${cliente.id === selId ? 'sel' : ''}`}>
+            <Avatar nome={cliente.nome} />
+            <div className="ic-meio">
+              <div className="ic-linha">
+                <strong>{cliente.nome}</strong>
+                <small>{sameDay(ultima.criadoEm, new Date()) ? fmtHora(ultima.criadoEm) : fmtData(ultima.criadoEm)}</small>
+              </div>
+              <div className="ic-msg">{ultima.direcao === 'out' && '✓ '}{ultima.texto.split('\n')[0]}</div>
+              <div className="ic-etqs">
+                <Etiqueta cor={`col-${c.coluna}`}>{colunaNome(c.coluna)}</Etiqueta>
+                <EtiquetasAgenda card={c} />
+              </div>
+            </div>
+            {c.naoLidas > 0 && <span className="badge">{c.naoLidas}</span>}
+          </a>
+        ))}
+      </section>
+      {card ? <Chat key={card.id} card={card} /> : <div className="vazio">Nenhuma conversa.</div>}
+      {novoLead && <ModalNovoLead onFechar={() => setNovoLead(false)} />}
+    </div>
+  )
+}
+
+function Chat({ card }) {
+  const { s, acoes, avisar } = useStore()
+  const { cliente, veiculo, servico, agendamento, nota } = infoCard(s, card)
+  const [texto, setTexto] = useState('')
+  const [tpl, setTpl] = useState(null)
+  const [simular, setSimular] = useState('')
+  const [modal, setModal] = useState(null)
+  const [valorOrc, setValorOrc] = useState(card.valorOrcamento ?? '')
+  const fim = useRef(null)
+  const msgs = s.mensagens.filter((m) => m.clienteId === cliente.id).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
+  const usuarios = Object.fromEntries(s.usuarios.map((u) => [u.id, u.nome]))
+
+  useEffect(() => { fim.current?.scrollIntoView({ block: 'end' }) }, [msgs.length])
+  useEffect(() => { if (card.naoLidas) acoes.atualizarLista('cards', { ...card, naoLidas: 0 }) }, [card, acoes])
+
+  useEffect(() => {
+    if (servico && card.valorOrcamento == null) {
+      const kit = servico.kit.reduce((a, k) => a + k.qtd * (s.produtos.find((p) => p.id === k.produtoId)?.preco ?? 0), 0)
+      setValorOrc(servico.preco + kit)
+    }
+  }, [servico, card.valorOrcamento, s.produtos])
+
+  const templatesEtapa = s.templates.filter((t) => t.ativo && t.coluna === card.coluna)
+  const followups = s.followups.filter((f) => f.cardId === card.id && f.status === 'pendente').sort((a, b) => a.agendadoPara.localeCompare(b.agendadoPara))
+
+  const usarTemplate = (codigo) => {
+    if (codigo === 'T3' && valorOrc) {
+      setTexto(textoTemplate(s, 'T3', { ...card, valorOrcamento: Number(valorOrc) })); setTpl('T3-orc')
+    } else { setTexto(textoTemplate(s, codigo, card)); setTpl(codigo) }
+  }
+  const enviar = () => {
+    if (!texto.trim()) return
+    if (tpl === 'T3-orc') {
+      acoes.registrarOrcamento(card.id, valorOrc, texto)
+      avisar('Orçamento enviado · follow-ups T4 (2 h), T5 (24 h) e T6 (72 h) programados')
+    } else {
+      acoes.enviar(cliente.id, texto, tpl)
+    }
+    setTexto(''); setTpl(null)
+  }
+
+  const mudarColuna = (col) => {
+    if (col === card.coluna) return
+    if (col === 'perdida') return setModal('motivo')
+    if (col === 'agendados') return setModal('agendar')
+    if (col === 'concluido') return nota ? ir('notas', nota.id) : avisar('Agende o serviço antes: a nota nasce do agendamento')
+    acoes.moverCard(card.id, col)
+  }
+
+  return (
+    <>
+      <section className="chat">
+        <header className="chat-topo">
+          <Avatar nome={cliente.nome} />
+          <div>
+            <strong>{cliente.nome}</strong>
+            <small className="muted">{cliente.telefone} · {cliente.origem}</small>
+          </div>
+        </header>
+        <div className="mensagens">
+          {msgs.map((m, i) => {
+            const novoDia = i === 0 || !sameDay(m.criadoEm, msgs[i - 1].criadoEm)
+            return (
+              <div key={m.id}>
+                {novoDia && <div className="dia-sep">{sameDay(m.criadoEm, new Date()) ? 'Hoje' : fmtData(m.criadoEm)}</div>}
+                <div className={`bolha ${m.direcao}`}>
+                  {m.templateCodigo && <span className="tag-tpl">{m.templateCodigo}</span>}
+                  <div className="bolha-texto">{m.texto}</div>
+                  <small>
+                    {m.direcao === 'out' && (m.enviadoPor === 'sistema' ? 'automático · ' : `${usuarios[m.enviadoPor] ?? ''} · `)}
+                    {fmtHora(m.criadoEm)}
+                  </small>
+                </div>
+              </div>
+            )
+          })}
+          <div ref={fim} />
+        </div>
+        <div className="compor">
+          {tpl && <div className="compor-tpl">Usando <b>{tpl === 'T3-orc' ? 'T3 · orçamento' : tpl}</b> · revise antes de enviar <button className="link" onClick={() => { setTpl(null); setTexto('') }}>descartar</button></div>}
+          <div className="compor-linha">
+            <button className="icone" title="Anexar imagem, áudio ou documento (no sistema real)" onClick={() => avisar('No sistema real: envio de mídia pelo sendMedia da Evolution API')}>📎</button>
+            <textarea rows={texto.split('\n').length > 2 ? 5 : 2} placeholder="Digite uma mensagem" value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar() } }} />
+            <button className="primario" onClick={enviar}>Enviar</button>
+          </div>
+          <div className="simular">
+            <span>Simular resposta do cliente:</span>
+            <input value={simular} placeholder="ex.: Pode ser, qual horário tem?" onChange={(e) => setSimular(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && simular.trim()) { acoes.receber(cliente.id, simular); setSimular('') } }} />
+            <button className="pequeno" disabled={!simular.trim()} onClick={() => { acoes.receber(cliente.id, simular); setSimular('') }}>Receber</button>
+          </div>
+        </div>
+      </section>
+
+      <aside className="painel">
+        <div className="bloco">
+          <h4>Etapa</h4>
+          <select value={card.coluna} onChange={(e) => mudarColuna(e.target.value)} className={`sel-col col-${card.coluna}`}>
+            {COLUNAS.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          </select>
+          <div className="linha-etqs"><EtiquetasAgenda card={card} />{card.coluna === 'perdida' && <Etiqueta cor="cinza">{card.motivoPerda}</Etiqueta>}</div>
+          {agendamento && card.coluna === 'agendados' && (
+            <p className="muted">📅 {fmtData(agendamento.inicio)} às {fmtHora(agendamento.inicio)} · sinal {brl(agendamento.valorSinal)}</p>
+          )}
+          <div className="botoes">
+            <button onClick={() => setModal('agendar')} disabled={!['orcamento', 'interesse'].includes(card.coluna)}>📅 Agendar</button>
+            <button onClick={() => nota ? ir('notas', nota.id) : avisar('A nota é gerada ao agendar')} disabled={!nota}>🧾 {nota?.status === 'fechada' ? 'Ver nota' : 'Gerar nota'}</button>
+          </div>
+        </div>
+
+        <div className="bloco">
+          <h4>Serviço e orçamento</h4>
+          <label className="campo">Serviço de interesse
+            <select value={card.servicoId ?? ''} onChange={(e) => acoes.definirServico(card.id, e.target.value)}>
+              <option value="" disabled>Selecione…</option>
+              {s.servicos.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+            </select>
+          </label>
+          {card.coluna === 'lead' && !card.servicoId && <p className="dica">Marcar o serviço move o card para <b>Interesse</b>.</p>}
+          {servico && ['interesse', 'orcamento'].includes(card.coluna) && (
+            <>
+              <label className="campo">Valor do orçamento (R$)
+                <input type="number" value={valorOrc} onChange={(e) => setValorOrc(e.target.value)} />
+              </label>
+              <button className="primario largo" disabled={!veiculo?.marca || !valorOrc} onClick={() => {
+                const tmp = { ...card, valorOrcamento: Number(valorOrc) }
+                setTexto(textoTemplate(s, 'T3', tmp)); setTpl('T3-orc')
+              }}>Montar orçamento (T3)</button>
+              {!veiculo?.marca && <p className="dica">Preencha marca, modelo e ano do carro para montar o T3.</p>}
+              {tpl === 'T3-orc' && (
+                <button className="primario largo" onClick={() => {
+                  acoes.registrarOrcamento(card.id, valorOrc, texto)
+                  setTexto(''); setTpl(null)
+                  avisar('Orçamento enviado · follow-ups T4 (2 h), T5 (24 h) e T6 (72 h) programados')
+                }}>✓ Enviar T3 e iniciar follow-ups</button>
+              )}
+            </>
+          )}
+        </div>
+
+        <FormCarro card={card} veiculo={veiculo} />
+
+        {followups.length > 0 && (
+          <div className="bloco">
+            <h4>Follow-ups programados</h4>
+            {followups.map((f) => {
+              const vencido = new Date(f.agendadoPara) <= new Date()
+              return (
+                <div key={f.id} className={`fup ${vencido ? 'vencido' : ''}`}>
+                  <span><b>{f.templateCodigo}</b> · {vencido ? 'pronto para enviar' : `${fmtData(f.agendadoPara)} ${fmtHora(f.agendadoPara)}`}</span>
+                  <span>
+                    <button className="pequeno" onClick={() => { acoes.enviarFollowup(f.id); avisar(`${f.templateCodigo} enviado`) }}>Enviar</button>
+                    <button className="pequeno link" onClick={() => acoes.cancelarFollowup(f.id)}>cancelar</button>
+                  </span>
+                </div>
+              )
+            })}
+            <p className="dica">Qualquer resposta do cliente cancela os follow-ups. Envio só entre 8h e 19h.</p>
+          </div>
+        )}
+
+        <div className="bloco">
+          <h4>Templates da etapa · {colunaNome(card.coluna)}</h4>
+          {templatesEtapa.length === 0 && <p className="muted">Nenhum template para esta etapa.</p>}
+          {templatesEtapa.map((t) => (
+            <button key={t.id} className="tpl" onClick={() => usarTemplate(t.codigo)}>
+              <b>{t.codigo}</b> {t.nome}
+              <small>{t.gatilho}</small>
+            </button>
+          ))}
+        </div>
+      </aside>
+
+      {modal === 'motivo' && <ModalMotivo onFechar={() => setModal(null)} onConfirmar={(m) => { acoes.moverCard(card.id, 'perdida', m); setModal(null) }} />}
+      {modal === 'agendar' && <ModalAgendar card={card} onFechar={() => setModal(null)} />}
+    </>
+  )
+}
+
+function FormCarro({ card, veiculo }) {
+  const { acoes } = useStore()
+  const [v, setV] = useState({ marca: veiculo?.marca ?? '', modelo: veiculo?.modelo ?? '', ano: veiculo?.ano ?? '' })
+  const mudou = v.marca !== (veiculo?.marca ?? '') || v.modelo !== (veiculo?.modelo ?? '') || String(v.ano) !== String(veiculo?.ano ?? '')
+  return (
+    <div className="bloco">
+      <h4>Carro</h4>
+      <div className="grade3">
+        <input placeholder="Marca" value={v.marca} onChange={(e) => setV({ ...v, marca: e.target.value })} />
+        <input placeholder="Modelo" value={v.modelo} onChange={(e) => setV({ ...v, modelo: e.target.value })} />
+        <input placeholder="Ano" value={v.ano} onChange={(e) => setV({ ...v, ano: e.target.value })} />
+      </div>
+      {veiculo?.placa && <p className="muted">Placa {veiculo.placa} · {Number(veiculo.km).toLocaleString('pt-BR')} km</p>}
+      {mudou && <button className="pequeno" onClick={() => acoes.salvarVeiculo(card.id, v)}>Salvar carro</button>}
+    </div>
+  )
+}
+
+function ModalNovoLead({ onFechar }) {
+  const { acoes, avisar } = useStore()
+  const [nome, setNome] = useState('Cliente Teste')
+  const [texto, setTexto] = useState('Quero ver a linha off-road')
+  const [origem, setOrigem] = useState('Orgânico')
+  return (
+    <Modal titulo="Simular mensagem de número novo" onFechar={onFechar}>
+      <p className="muted">No sistema real isso chega pelo webhook da Evolution API. Se o texto bater com a mensagem pronta de um anúncio, a origem do lead é gravada sozinha.</p>
+      <label className="campo">Nome no WhatsApp<input value={nome} onChange={(e) => setNome(e.target.value)} /></label>
+      <label className="campo">Mensagem
+        <input list="msgs-anuncio" value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <datalist id="msgs-anuncio">
+          <option value="Quero ver a linha off-road" />
+          <option value="Quero trocar o óleo" />
+          <option value="Oi, tudo bem? Quanto fica um alinhamento?" />
+        </datalist>
+      </label>
+      <label className="campo">Origem (se não vier de anúncio)
+        <select value={origem} onChange={(e) => setOrigem(e.target.value)}>{ORIGENS.map((o) => <option key={o}>{o}</option>)}</select>
+      </label>
+      <footer>
+        <button onClick={onFechar}>Cancelar</button>
+        <button className="primario" onClick={() => { acoes.novoLead(nome, texto, origem); avisar('Novo lead em "Lead de entrada" · T1 sugerido'); onFechar() }}>Receber mensagem</button>
+      </footer>
+    </Modal>
+  )
+}
