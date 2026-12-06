@@ -413,7 +413,7 @@ tr.inativo td { color: var(--texto-3); }
   background: rgb(255 255 255 / 6%); border: 1px solid #2a2e35; color: #c9ced6; font-size: 15px; line-height: 1;
 }
 .btn-recolher:hover:not(:disabled) { background: rgb(245 196 0 / 18%); border-color: var(--acento); color: #fff; }
-.btn-fechar-gaveta, .topo-celular, .veu, .so-celular { display: none; }
+.btn-fechar-gaveta, .topo-celular, .veu, .so-celular, .painel-voltar { display: none; }
 
 .app.recolhido { grid-template-columns: 68px 1fr; }
 .app.recolhido .sidebar { padding: 46px 8px 16px; }
@@ -432,6 +432,14 @@ tr.inativo td { color: var(--texto-3); }
   .conversas { grid-template-columns: 280px 1fr; }
   .conversas .painel { display: none; }
   .conversas.ver-painel .painel { display: block; grid-column: 2; grid-row: 1; }
+  .conversas.ver-painel .painel { padding-top: 0; }
+  .conversas.ver-painel .painel-voltar {
+    display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 2;
+    padding: 8px 10px; background: var(--superficie); border-bottom: 1px solid var(--borda); box-shadow: 0 2px 6px rgb(0 0 0 / 6%);
+  }
+  .painel-voltar button { border: 0; background: transparent; font-size: 30px; line-height: 1; padding: 0 8px 0 0; color: var(--texto); }
+  .painel-voltar .chat-quem { min-width: 0; flex: 1; }
+  .painel-voltar strong, .painel-voltar small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .conversas.ver-painel .chat { display: none; }
   .conversas .so-celular.pequeno { display: inline-flex; margin-left: auto; }
   .templates { grid-template-columns: 1fr; }

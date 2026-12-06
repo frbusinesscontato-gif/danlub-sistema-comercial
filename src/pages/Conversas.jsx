@@ -21,6 +21,14 @@ export default function Conversas({ param }) {
 
   const [verPainel, setVerPainel] = useState(false)
   useEffect(() => setVerPainel(false), [param])
+  // Detalhes entra no histórico: o botão voltar do celular fecha os detalhes em vez de sair da conversa
+  useEffect(() => {
+    const f = () => setVerPainel(!!window.history.state?.painel)
+    window.addEventListener('popstate', f)
+    return () => window.removeEventListener('popstate', f)
+  }, [])
+  const abrirPainel = () => { window.history.pushState({ painel: true }, ''); setVerPainel(true) }
+  const fecharPainel = () => (window.history.state?.painel ? window.history.back() : setVerPainel(false))
   const selId = param ?? conversas[0]?.cliente.id
   const card = cardDoCliente(s, selId)
 
@@ -49,13 +57,13 @@ export default function Conversas({ param }) {
           </a>
         ))}
       </section>
-      {card ? <Chat key={card.id} card={card} verPainel={verPainel} setVerPainel={setVerPainel} /> : <div className="vazio">Nenhuma conversa.</div>}
+      {card ? <Chat key={card.id} card={card} verPainel={verPainel} abrirPainel={abrirPainel} fecharPainel={fecharPainel} /> : <div className="vazio">Nenhuma conversa.</div>}
       {novoLead && <ModalNovoLead onFechar={() => setNovoLead(false)} />}
     </div>
   )
 }
 
-function Chat({ card, verPainel, setVerPainel }) {
+function Chat({ card, verPainel, abrirPainel, fecharPainel }) {
   const { s, acoes, avisar } = useStore()
   const { cliente, veiculo, servico, agendamento, nota } = infoCard(s, card)
   const [texto, setTexto] = useState('')
@@ -114,7 +122,7 @@ function Chat({ card, verPainel, setVerPainel }) {
             <strong>{cliente.nome}</strong>
             <small className="muted">{cliente.telefone} · {cliente.origem}</small>
           </div>
-          <button className="so-celular pequeno" onClick={() => setVerPainel(!verPainel)}>{verPainel ? 'Conversa' : 'Detalhes'}</button>
+          <button className="so-celular pequeno" onClick={verPainel ? fecharPainel : abrirPainel}>{verPainel ? 'Conversa' : 'Detalhes'}</button>
         </header>
         <div className="mensagens">
           {msgs.map((m, i) => {
@@ -154,6 +162,14 @@ function Chat({ card, verPainel, setVerPainel }) {
       </section>
 
       <aside className="painel">
+        <div className="painel-voltar">
+          <button onClick={fecharPainel} aria-label="Voltar para a conversa">‹</button>
+          <Avatar nome={cliente.nome} />
+          <div className="chat-quem">
+            <strong>{cliente.nome}</strong>
+            <small className="muted">Detalhes do cliente</small>
+          </div>
+        </div>
         {cliente.anuncioId && (() => {
           const ad = s.anuncios.find((a) => a.id === cliente.anuncioId)
           const camp = s.campanhas.find((c) => c.id === cliente.campanhaId)
