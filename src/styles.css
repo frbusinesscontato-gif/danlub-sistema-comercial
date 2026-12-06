@@ -403,7 +403,136 @@ tr.inativo td { color: var(--texto-3); }
 .origem-ad { background: var(--acento-2); border: 1px solid #f0dc8a; border-radius: 8px; padding: 8px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
 .origem-ad small { color: var(--texto-2); }
 
+/* ---------- menu recolhível (PC) ---------- */
+.app { transition: grid-template-columns .2s ease; }
+.sidebar { position: relative; min-width: 0; overflow-y: auto; overflow-x: hidden; }
+.sidebar nav a { white-space: nowrap; }
+.sidebar nav a .ico { width: 22px; text-align: center; flex-shrink: 0; }
+.btn-recolher {
+  position: absolute; top: 10px; right: 8px; z-index: 2; width: 26px; height: 26px; padding: 0; border-radius: 6px;
+  background: rgb(255 255 255 / 6%); border: 1px solid #2a2e35; color: #c9ced6; font-size: 15px; line-height: 1;
+}
+.btn-recolher:hover:not(:disabled) { background: rgb(245 196 0 / 18%); border-color: var(--acento); color: #fff; }
+.btn-fechar-gaveta, .topo-celular, .veu, .so-celular { display: none; }
+
+.app.recolhido { grid-template-columns: 68px 1fr; }
+.app.recolhido .sidebar { padding: 46px 8px 16px; }
+.app.recolhido .btn-recolher { right: 50%; transform: translateX(50%); }
+.app.recolhido .marca { display: none; }
+.app.recolhido .sidebar nav a { justify-content: center; padding: 10px 0; position: relative; }
+.app.recolhido .sidebar nav a .rotulo { display: none; }
+.app.recolhido .sidebar nav a .ico { font-size: 18px; }
+.app.recolhido .sidebar nav a .badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; }
+.app.recolhido .sidebar nav a .ponto { position: absolute; top: 6px; right: 8px; }
+.app.recolhido .usuario .quem, .app.recolhido .usuario .link { display: none; }
+.app.recolhido .usuario .sair { padding: 6px 0; font-size: 11px; }
+
+/* ---------- celular e tablet ---------- */
+@media (max-width: 900px) {
+  .conversas { grid-template-columns: 280px 1fr; }
+  .conversas .painel { display: none; }
+  .conversas.ver-painel .painel { display: block; grid-column: 2; grid-row: 1; }
+  .conversas.ver-painel .chat { display: none; }
+  .conversas .so-celular.pequeno { display: inline-flex; margin-left: auto; }
+  .templates { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+  html, body { overflow-x: hidden; }
+  .app, .app.recolhido { display: flex; flex-direction: column; height: 100dvh; }
+  .topo-celular {
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px; flex-shrink: 0;
+    background: var(--side); color: #fff; border-bottom: 2px solid var(--acento); position: sticky; top: 0; z-index: 30;
+  }
+  .topo-celular strong { font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo-celular .badge { text-decoration: none; }
+  .btn-menu { background: transparent; border: 1px solid #2a2e35; color: var(--acento); font-size: 20px; line-height: 1; width: 40px; height: 40px; padding: 0; border-radius: 8px; }
+
+  /* menu vira gaveta que desliza da esquerda */
+  .sidebar, .app.recolhido .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; width: min(280px, 84vw); z-index: 45; padding: 16px 12px;
+    transform: translateX(-105%); transition: transform .22s ease; box-shadow: 8px 0 30px rgb(0 0 0 / 40%);
+  }
+  .app.gaveta-aberta .sidebar { transform: none; }
+  .veu { display: block; position: fixed; inset: 0; background: rgb(0 0 0 / 45%); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .app.gaveta-aberta .veu { opacity: 1; pointer-events: auto; }
+  .btn-recolher { display: none; }
+  .btn-fechar-gaveta {
+    display: block; position: absolute; top: 10px; right: 10px; z-index: 2; width: 32px; height: 32px; padding: 0;
+    background: rgb(255 255 255 / 6%); border: 1px solid #2a2e35; color: #c9ced6; border-radius: 8px; font-size: 15px;
+  }
+  /* na gaveta o menu aparece sempre completo, mesmo se recolhido no PC */
+  .app.recolhido .marca { display: flex; }
+  .app.recolhido .sidebar nav a { justify-content: flex-start; padding: 11px 10px; }
+  .app.recolhido .sidebar nav a .rotulo, .app.recolhido .usuario .quem, .app.recolhido .usuario .link { display: initial; }
+  .app.recolhido .usuario .quem { display: flex; }
+  .app.recolhido .sidebar nav a .badge { position: static; }
+  .app.recolhido .sidebar nav a .ponto { position: static; }
+  .sidebar nav a { padding: 11px 10px; }
+
+  .conteudo { flex: 1; min-height: 0; }
+  .alerta { padding: 8px 12px; font-size: 13px; }
+  .pagina { padding: 14px 12px 64px; gap: 12px; }
+  .pag-topo { align-items: stretch; flex-direction: column; }
+  .pag-topo h1 { font-size: 20px; }
+  .filtros { gap: 6px; }
+  .filtros select, .filtros input { flex: 1 1 140px; min-width: 0; }
+  .cartao { padding: 12px; overflow-x: auto; }
+  .duas-col, .conexao, .grade-form { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .tabela { font-size: 13px; }
+  .tabela th, .tabela td { padding: 6px; }
+  input, select, textarea { font-size: 16px; } /* evita zoom automático no iPhone */
+  .so-celular { display: inline-flex; }
+
+  /* conversas: lista → conversa → detalhes, uma tela por vez */
+  .conversas { display: block; height: 100%; }
+  .conversas .lista-conversas { height: 100%; border-right: 0; }
+  .conversas .chat, .conversas .painel { display: none; height: 100%; }
+  .conversas.com-selecao .lista-conversas { display: none; }
+  .conversas.com-selecao .chat { display: flex; }
+  .conversas.com-selecao.ver-painel .chat { display: none; }
+  .conversas.com-selecao.ver-painel .painel { display: block; border-left: 0; }
+  .chat-topo { padding: 8px 10px; gap: 8px; }
+  .chat-quem { min-width: 0; flex: 1; }
+  .chat-quem strong, .chat-quem small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .voltar { font-size: 30px; line-height: 1; text-decoration: none; color: var(--texto); padding: 0 6px 0 0; }
+  .mensagens { padding: 12px 10px; }
+  .bolha { max-width: 86%; }
+  .compor { padding: 8px; }
+  .simular { flex-wrap: wrap; }
+
+  /* notas: lista → nota */
+  .notas { display: block; height: 100%; }
+  .notas .lista-notas { height: 100%; border-right: 0; }
+  .notas .editor-nota { display: none; }
+  .notas.com-selecao .lista-notas { display: none; }
+  .notas.com-selecao .editor-nota { display: flex; height: 100%; padding: 12px 12px 64px; }
+  .editor-nota > * { flex-shrink: 0; }
+  .voltar-link { width: 100%; color: var(--acento-forte); font-weight: 600; text-decoration: none; }
+  .nota-acoes h1 { font-size: 18px; }
+  .folha { padding: 14px 12px; overflow-x: auto; }
+  .grade-dados { grid-template-columns: 1fr 1fr; }
+  .nota-rodape { flex-direction: column; }
+
+  /* jornada e agenda: rolam de lado em vez de espremer */
+  .kanban { grid-template-columns: repeat(6, 78vw); scroll-snap-type: x mandatory; }
+  .kanban .kcol { scroll-snap-align: start; }
+  .grade-agenda { overflow-x: auto; }
+  .grade-agenda > * { min-width: 0; }
+  .mes-dia { min-height: 64px; }
+  .mes-ev { font-size: 10px; padding: 0 2px; }
+  .dias { grid-template-columns: repeat(4, 1fr); }
+
+  .modal-fundo { padding: 0; place-items: end stretch; }
+  .modal { border-radius: 14px 14px 0 0; max-height: 92dvh; max-width: none !important; }
+  .avisos { left: 12px; right: 12px; bottom: 16px; }
+  .selo-prototipo { display: none; }
+  .matriz .perfil-nome { min-width: 140px; }
+}
+
 @media print {
+  .topo-celular, .veu, .so-celular,
   .sidebar, .nao-imprimir, .lista-notas, .selo-prototipo, .avisos, .filtros, .alerta { display: none !important; }
   .app, .notas { display: block; height: auto; }
   .editor-nota { padding: 0; }

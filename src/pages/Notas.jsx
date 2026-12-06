@@ -14,7 +14,7 @@ export default function Notas({ param }) {
   const sel = s.notas.find((n) => n.id === param) ?? lista[0]
 
   return (
-    <div className="notas">
+    <div className={`notas ${param ? 'com-selecao' : ''}`}>
       <section className="lista-notas">
         <div className="segmentado">
           {[['rascunho', 'Abertas'], ['fechada', 'Fechadas'], ['todas', 'Todas']].map(([v, r]) => (
@@ -71,6 +71,7 @@ function EditorNota({ nota0 }) {
   return (
     <section className="editor-nota">
       <div className="nota-acoes nao-imprimir">
+        <a href="#/notas" className="so-celular voltar-link">‹ Todas as notas</a>
         <div>
           <h1>{n.numero ? `Nota de serviço Nº ${n.numero}` : 'Nota de serviço · rascunho'}</h1>
           {fechada ? <Etiqueta cor="verde">Fechada · lançada no financeiro</Etiqueta> : <Etiqueta cor="amarelo">Aberta · ainda não entra no financeiro</Etiqueta>}

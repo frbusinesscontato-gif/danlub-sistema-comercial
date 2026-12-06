@@ -11,7 +11,7 @@ const ALT_HORA = 56
 
 export default function Agenda() {
   const { s } = useStore()
-  const [visao, setVisao] = useState('semana')
+  const [visao, setVisao] = useState(() => (window.innerWidth < 768 ? 'dia' : 'semana'))
   const [ref, setRef] = useState(startOfDay(new Date()))
   const [aberto, setAberto] = useState(null)
 

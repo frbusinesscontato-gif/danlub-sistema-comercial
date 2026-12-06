@@ -50,8 +50,12 @@ function Avisos() {
 export default function App() {
   const { s, acoes } = useStore()
   const [rota, setRota] = useState(lerRota)
+  // PC: menu recolhido só com ícones (fica salvo). Celular: menu em gaveta, fechado por padrão.
+  const [recolhido, setRecolhido] = useState(() => localStorage.getItem('danlub-menu-recolhido') === '1')
+  const [gaveta, setGaveta] = useState(false)
+  const alternarRecolhido = () => setRecolhido((r) => { localStorage.setItem('danlub-menu-recolhido', r ? '0' : '1'); return !r })
   useEffect(() => {
-    const f = () => setRota(lerRota())
+    const f = () => { setRota(lerRota()); setGaveta(false) }
     window.addEventListener('hashchange', f)
     return () => window.removeEventListener('hashchange', f)
   }, [])
@@ -80,17 +84,29 @@ export default function App() {
   const sugeridos = s.followups.filter((f) => f.status === 'pendente' && new Date(f.agendadoPara) <= new Date()).length
 
   return (
-    <div className="app">
+    <div className={`app ${recolhido ? 'recolhido' : ''} ${gaveta ? 'gaveta-aberta' : ''}`}>
+      <header className="topo-celular">
+        <button className="btn-menu" onClick={() => setGaveta(true)} aria-label="Abrir menu">☰</button>
+        <strong>{def.nome}</strong>
+        {naoLidas + sugeridos > 0 && def.id !== 'conversas' && liberadas.includes('conversas') && (
+          <a href="#/conversas" className="badge" aria-label="Conversas com novidade">{naoLidas + sugeridos}</a>
+        )}
+      </header>
+      <div className="veu" onClick={() => setGaveta(false)} aria-hidden />
       <aside className="sidebar">
+        <button className="btn-recolher" onClick={alternarRecolhido} aria-label={recolhido ? 'Abrir menu' : 'Recolher menu'} title={recolhido ? 'Abrir menu' : 'Recolher menu'}>
+          {recolhido ? '»' : '«'}
+        </button>
+        <button className="btn-fechar-gaveta" onClick={() => setGaveta(false)} aria-label="Fechar menu">✕</button>
         <div className="marca">
           <Logo />
           <span className="marca-sub">Sistema Comercial</span>
         </div>
         <nav>
           {minhas.map((p) => (
-            <a key={p.id} href={`#/${p.id}`} className={def.id === p.id ? 'ativo' : ''}>
+            <a key={p.id} href={`#/${p.id}`} className={def.id === p.id ? 'ativo' : ''} title={p.nome} onClick={() => setGaveta(false)}>
               <span className="ico" aria-hidden>{p.icone}</span>
-              {p.nome}
+              <span className="rotulo">{p.nome}</span>
               {p.id === 'conversas' && naoLidas + sugeridos > 0 && <span className="badge">{naoLidas + sugeridos}</span>}
               {p.id === 'conexao' && <span className={`ponto ${s.conexao.status === 'conectado' ? 'ok' : 'erro'}`} />}
             </a>

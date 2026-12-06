@@ -19,11 +19,13 @@ export default function Conversas({ param }) {
       .sort((a, b) => b.ultima.criadoEm.localeCompare(a.ultima.criadoEm))
   }, [s.mensagens, s.cards, s.clientes, busca])
 
+  const [verPainel, setVerPainel] = useState(false)
+  useEffect(() => setVerPainel(false), [param])
   const selId = param ?? conversas[0]?.cliente.id
   const card = cardDoCliente(s, selId)
 
   return (
-    <div className="conversas">
+    <div className={`conversas ${param ? 'com-selecao' : ''} ${verPainel ? 'ver-painel' : ''}`}>
       <section className="lista-conversas">
         <div className="lista-topo">
           <input placeholder="Buscar conversa" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -47,13 +49,13 @@ export default function Conversas({ param }) {
           </a>
         ))}
       </section>
-      {card ? <Chat key={card.id} card={card} /> : <div className="vazio">Nenhuma conversa.</div>}
+      {card ? <Chat key={card.id} card={card} verPainel={verPainel} setVerPainel={setVerPainel} /> : <div className="vazio">Nenhuma conversa.</div>}
       {novoLead && <ModalNovoLead onFechar={() => setNovoLead(false)} />}
     </div>
   )
 }
 
-function Chat({ card }) {
+function Chat({ card, verPainel, setVerPainel }) {
   const { s, acoes, avisar } = useStore()
   const { cliente, veiculo, servico, agendamento, nota } = infoCard(s, card)
   const [texto, setTexto] = useState('')
@@ -106,11 +108,13 @@ function Chat({ card }) {
     <>
       <section className="chat">
         <header className="chat-topo">
+          <a href="#/conversas" className="so-celular voltar" aria-label="Voltar para a lista">‹</a>
           <Avatar nome={cliente.nome} />
-          <div>
+          <div className="chat-quem">
             <strong>{cliente.nome}</strong>
             <small className="muted">{cliente.telefone} · {cliente.origem}</small>
           </div>
+          <button className="so-celular pequeno" onClick={() => setVerPainel(!verPainel)}>{verPainel ? 'Conversa' : 'Detalhes'}</button>
         </header>
         <div className="mensagens">
           {msgs.map((m, i) => {
